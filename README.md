@@ -125,3 +125,7 @@ KV 是最终一致性存储：写入在其他边缘位置传播需要时间，�
 ## 安全说明
 
 Session 标识仅以 SHA-256 摘要形式作为 KV key，浏览器 Cookie 使用 HttpOnly、SameSite=Strict，HTTPS 下设置 Secure，12 小时过期。写入需要 Session 中绑定的 CSRF token。登录接口使用 Cloudflare Workers Rate Limiting Binding，按客户端 IP 配置每 60 秒 10 次。Cloudflare 文档说明该计数按边缘位置近似执行并异步同步，可能短时超过阈值，也不是严格的全球原子限流。`namespace_id` 是账户内唯一的正整数标识；若 `982741` 已用于其他 Rate Limiting Binding，请在 `wrangler.jsonc` 中换成另一个唯一整数。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。
