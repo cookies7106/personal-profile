@@ -1,0 +1,126 @@
+# 极简个人主页
+
+一个可部署到 Cloudflare Workers 的极简个人主页。主页只展示头像、姓名和启用的联系方式；管理员可通过 `/admin` 登录并管理资料。前端 React + TypeScript + Vite，API 与静态资源由同一个 Worker 提供，所有持久化数据（包括头像）均在 Cloudflare KV。
+
+## 功能
+
+- Material Design 3 风格响应式个人主页，Light、Dark、System 主题，并在浏览器记住偏好。
+- 密码登录管理后台，服务端 HttpOnly Session、CSRF Token、登录失败限流、退出登录。
+- 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）、联系方式 CRUD 和排序、网站设置。
+- 公开 REST API、自动化 Worker API 测试和 GitHub Actions 主分支部署。
+
+## 技术栈与架构
+
+React、TypeScript、Vite、Lucide、原生 CSS、Cloudflare Workers、Workers Assets、Cloudflare KV、Wrangler、GitHub Actions。Vite 输出 `dist/`；Worker 通过 `ASSETS` 绑定提供 SPA 静态资源，并处理 `/api/*`。KV 键为 `profile`、`contacts`、`settings`、`avatar`、`session:<SHA-256 token>` 。登录限流由 Cloudflare Workers Rate Limiting Binding 承担，不会保存到 KV。头像内容以 Base64 与 MIME 类型存储在 `avatar` JSON 值中。
+
+## 目录
+
+```text
+.github/workflows/deploy.yml  主分支部署
+src/                           React 前端、API 客户端、样式
+worker/index.ts                Worker API 和静态资源路由
+worker/auth/                   Session 与 Cookie 工具
+worker/storage/                KV 读写及默认数据
+tests/                         Worker API 自动化测试
+wrangler.jsonc                 Worker、Assets 和 KV 绑定
+AGENTS.md                      长期开发约束
+```
+
+## 本地运行
+
+需要 Node.js 22+ 和 npm。
+
+```bash
+cd personal-profile
+npm install
+```
+
+创建仓库 KV：
+
+```bash
+npx wrangler login
+npx wrangler kv namespace create PROFILE_KV
+```
+
+将命令返回的 namespace `id` 填入 `wrangler.jsonc` 的 `kv_namespaces[0].id`。不要把 `preview_id` 与生产空间混用，也不要在部署工作流里创建、删除或清空 KV。绑定名称必须保持 `PROFILE_KV`。
+
+本地运行时，在 `personal-profile/.dev.vars`（已 gitignore）放入：
+
+```dotenv
+ADMIN_PASSWORD="选择足够长且唯一的密码"
+```
+
+本地完整开发需要两个终端。先构建静态文件并启动 Wrangler Worker：
+
+```bash
+npm run build
+npx wrangler dev
+```
+
+然后在第二个终端启动 Vite：
+
+```bash
+npm run dev
+```
+
+浏览器访问 Vite 地址（默认 `http://localhost:5173`）；Vite 将 `/api` 请求代理给 `http://127.0.0.1:8787` 上的 Wrangler。Worker 静态资源由 `dist/` 提供。修改前端后 Vite 热更新；修改 Worker 后 Wrangler 自动重载。
+
+Wrangler 会使用 `.dev.vars` 的本地 Secret 和配置的 KV namespace。生产 KV 不建议用于开发；可在 Wrangler 配置增加独立 `preview_id`，并创建单独的预览 namespace 后再进行本地写入测试。
+
+## Cloudflare 与首次部署
+
+1. 在 Cloudflare 创建账户并启用 Workers；创建 KV namespace，按上文把 ID 填进配置。
+2. 创建 Cloudflare API Token，仅授予目标账户的 Workers Scripts 编辑权限及 Workers KV Storage 编辑权限。保存账户 ID。
+3. 将代码推送至 GitHub 仓库 `main` 分支。
+4. 在仓库 **Settings → Secrets and variables → Actions** 配置：
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+   - `ADMIN_PASSWORD`（高强度且唯一）
+5. 确认 `wrangler.jsonc` namespace ID 已配置正确。Actions 会安装依赖、类型检查、测试、构建、部署 Worker/Assets，再通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
+6. 在 Actions 页面等待 Deploy job 完成，访问工作流输出的 `workers.dev` 地址及 `/admin`。
+
+首次部署先部署 Worker，再配置 Secret。部署成功后工作流通过 Secret 命令更新同名 Worker Secret；密码不会作为公开 `vars` 或构建参数注入。以后每次 `main` 更新都会按相同顺序部署。部署不执行 KV namespace 创建、删除或清空，已有数据因此不会被重置。
+
+### 手动部署与修改密码
+
+```bash
+npx wrangler login
+npm run build
+npx wrangler deploy
+printf '%s' '新的强密码' | npx wrangler secret put ADMIN_PASSWORD
+```
+
+从 GitHub Actions 修改密码时，更新 Repository Secret `ADMIN_PASSWORD` 并重新运行 workflow。请勿把 `.dev.vars` 或含真实值的 `.env` 提交到仓库。
+
+## 管理员操作
+
+访问 `/admin`，输入部署时配置的密码。个人资料可更改姓名并编辑仅后台保存的简介；简介不显示在公开主页。头像选择 PNG/JPEG/WebP/GIF 文件，浏览器和 Worker 两侧限制 2 MiB，保存后即时刷新；删除头像后前台显示首字母占位。联系方式可新增、编辑名称/图标/URL、启停、上移/下移、删除，点击保存写入 KV。网站设置可更新标题、描述、显示名称和默认主题。
+
+公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/avatar`。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
+
+## 检查命令
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## Cloudflare 免费套餐及边界
+
+本项目没有 R2、D1、外部图床或自建服务器依赖。截至 2026-12-25，Cloudflare 官方列出的 Workers Free 计划包含每日 100,000 次 Worker 请求；KV Free 配额包含每日 100,000 次读取、1,000 次写入和 1,000 次删除、1 GB 存储。KV 单值最大 25 MiB，同一个 key 的写入上限为每秒 1 次。配额会变化，超额后对应操作会失败；部署前请查阅官方最新的 [Workers 定价与配额](https://developers.cloudflare.com/workers/platform/pricing/) 和 [KV 定价与限制](https://developers.cloudflare.com/kv/platform/pricing/)。通常个人主页流量足够低，但高流量或频繁管理写入可能需要付费方案。
+
+KV 是最终一致性存储：写入在其他边缘位置传播需要时间，不能当作强一致数据库。头像响应禁用浏览器缓存，上传 URL 加随机查询参数以促使客户端重新读取；不同位置仍可能因 KV 最终一致性短暂看到旧值。KV 不提供事务/CAS，本项目将联系方式列表作为一个值写入，多人同时编辑可能以后写覆盖先写。KV 单条值大小上限为 25 MiB；2 MiB 原图 Base64 后约 2.67 MiB，低于单值限制。Workers KV 也有写入/列表等速率与操作限制；本项目管理写频率较低。
+
+## 常见问题
+
+- **登录时报 401**：检查 Actions Secret `ADMIN_PASSWORD` 是否存在，并重新运行部署工作流；检查 Worker Secret 是否已成功写入。
+- **Worker 报 KV 绑定错误**：检查 `wrangler.jsonc` 中 `PROFILE_KV` 绑定名和 namespace ID。
+- **主页正常但 API 失败**：查看 Worker 运行日志（不要输出 Secret），确认首次部署完成且 KV 已绑定。
+- **头像不能上传**：确认 MIME 与真实格式相符，文件不大于 2 MiB，并检查后台 Session 是否过期；重新登录可刷新 CSRF token。
+- **更新后暂时看到旧头像/资料**：KV 最终一致性会造成短暂延迟；头像 URL 有版本参数，等待传播或刷新。
+- **Actions 安装失败**：检查 Node 22 环境、npm registry 可访问性及依赖日志；工作流失败会停止，不会运行部署步骤。
+
+## 安全说明
+
+Session 标识仅以 SHA-256 摘要形式作为 KV key，浏览器 Cookie 使用 HttpOnly、SameSite=Strict，HTTPS 下设置 Secure，12 小时过期。写入需要 Session 中绑定的 CSRF token。登录接口使用 Cloudflare Workers Rate Limiting Binding，按客户端 IP 配置每 60 秒 10 次。Cloudflare 文档说明该计数按边缘位置近似执行并异步同步，可能短时超过阈值，也不是严格的全球原子限流。`namespace_id` 是账户内唯一的正整数标识；若 `982741` 已用于其他 Rate Limiting Binding，请在 `wrangler.jsonc` 中换成另一个唯一整数。

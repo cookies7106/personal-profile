@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-profile",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application" },
+  "kv_namespaces": [{ "binding": "PROFILE_KV", "id": "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID" }],
+  "ratelimits": [{ "name": "LOGIN_LIMITER", "namespace_id": "982741", "simple": { "limit": 10, "period": 60 } }]
+}
