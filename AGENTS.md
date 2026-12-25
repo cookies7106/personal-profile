@@ -47,6 +47,7 @@
 ## GitHub Actions 规范
 
 - 主分支部署使用 GitHub Actions，敏感信息只从 Repository Secrets 注入。
+- Cloudflare KV namespace ID 通过 `PROFILE_KV_NAMESPACE_ID` 注入并仅在 Actions runner 临时写入 Wrangler 配置；不得创建或重置 namespace。
 - 类型检查、测试和构建成功后才可部署。
 - 不把 Secret 写入仓库或构建产物；部署过程中不得重置 KV。
 

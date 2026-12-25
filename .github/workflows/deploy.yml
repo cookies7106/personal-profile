@@ -26,6 +26,28 @@ jobs:
         run: npm test
       - name: Build frontend
         run: npm run build
+      - name: Configure production KV binding
+        env:
+          PROFILE_KV_NAMESPACE_ID: ${{ secrets.PROFILE_KV_NAMESPACE_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+
+          const id = process.env.PROFILE_KV_NAMESPACE_ID?.trim();
+          if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) {
+            throw new Error('PROFILE_KV_NAMESPACE_ID must be set to the existing KV namespace ID.');
+          }
+
+          const path = 'wrangler.jsonc';
+          const config = readFileSync(path, 'utf8');
+          const placeholder = 'REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID';
+          if (!config.includes(placeholder)) {
+            throw new Error('KV namespace placeholder was not found in wrangler.jsonc.');
+          }
+
+          writeFileSync(path, config.replace(placeholder, id));
+          console.log('Production KV binding configured.');
+          NODE
       - name: Deploy Worker and assets
         run: npx wrangler deploy
         env:

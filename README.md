@@ -42,7 +42,7 @@ npx wrangler login
 npx wrangler kv namespace create PROFILE_KV
 ```
 
-将命令返回的 namespace `id` 填入 `wrangler.jsonc` 的 `kv_namespaces[0].id`。不要把 `preview_id` 与生产空间混用，也不要在部署工作流里创建、删除或清空 KV。绑定名称必须保持 `PROFILE_KV`。
+命令返回的 namespace `id` 是本地 Wrangler 运行需要的绑定 ID。生产部署使用 GitHub Secret `PROFILE_KV_NAMESPACE_ID` 注入该 ID；仓库中的 `wrangler.jsonc` 保留占位符，Actions 只在 runner 工作区替换它。不要把 `preview_id` 与生产空间混用，也不要在部署工作流里创建、删除或清空 KV。绑定名称必须保持 `PROFILE_KV`。
 
 本地运行时，在 `personal-profile/.dev.vars`（已 gitignore）放入：
 
@@ -65,18 +65,19 @@ npm run dev
 
 浏览器访问 Vite 地址（默认 `http://localhost:5173`）；Vite 将 `/api` 请求代理给 `http://127.0.0.1:8787` 上的 Wrangler。Worker 静态资源由 `dist/` 提供。修改前端后 Vite 热更新；修改 Worker 后 Wrangler 自动重载。
 
-Wrangler 会使用 `.dev.vars` 的本地 Secret 和配置的 KV namespace。生产 KV 不建议用于开发；可在 Wrangler 配置增加独立 `preview_id`，并创建单独的预览 namespace 后再进行本地写入测试。
+Wrangler 会使用 `.dev.vars` 的本地 Secret 和 `wrangler.jsonc` 中的 KV namespace ID。本地运行前需将占位符替换为你自己的 KV ID。生产 KV 不建议用于开发；可配置独立的预览 namespace 后再进行本地写入测试。
 
 ## Cloudflare 与首次部署
 
-1. 在 Cloudflare 创建账户并启用 Workers；创建 KV namespace，按上文把 ID 填进配置。
+1. 在 Cloudflare 创建账户并启用 Workers；创建一次 KV namespace，复制命令输出的 ID。
 2. 创建 Cloudflare API Token，仅授予目标账户的 Workers Scripts 编辑权限及 Workers KV Storage 编辑权限。保存账户 ID。
 3. 将代码推送至 GitHub 仓库 `main` 分支。
 4. 在仓库 **Settings → Secrets and variables → Actions** 配置：
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
+   - `PROFILE_KV_NAMESPACE_ID`（刚创建的 KV namespace ID）
    - `ADMIN_PASSWORD`（高强度且唯一）
-5. 确认 `wrangler.jsonc` namespace ID 已配置正确。Actions 会安装依赖、类型检查、测试、构建、部署 Worker/Assets，再通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
+5. Actions 会安装依赖、类型检查、测试、构建，从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定，然后部署 Worker/Assets，再通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
 6. 在 Actions 页面等待 Deploy job 完成，访问工作流输出的 `workers.dev` 地址及 `/admin`。
 
 首次部署先部署 Worker，再配置 Secret。部署成功后工作流通过 Secret 命令更新同名 Worker Secret；密码不会作为公开 `vars` 或构建参数注入。以后每次 `main` 更新都会按相同顺序部署。部署不执行 KV namespace 创建、删除或清空，已有数据因此不会被重置。
