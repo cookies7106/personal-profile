@@ -1,5 +1,3 @@
-import {UtilityBar} from '../components/UtilityBar';
-import {useTranslation} from '../i18n';
 import {useEffect} from 'react';
 import {UtilityBar} from '../components/UtilityBar';
 import {useTranslation} from '../i18n';
