@@ -16,7 +16,7 @@ export async function getAvatar(kv:KVNamespace):Promise<StoredAvatar|null>{
  const raw=await kv.get('avatar');
  if(!raw)return null;
  const value=JSON.parse(raw) as Partial<StoredAvatar>;
- if(!['image/png','image/jpeg','image/webp','image/gif'].includes(value.type??'')||typeof value.data!=='string')throw new Error('Stored avatar data is invalid');
+ if(!['image/png','image/jpeg','image/webp','image/gif'].includes(value.type??'')||typeof value.data!=='string'||value.data.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(value.data))throw new Error('Stored avatar data is invalid');
  return value as StoredAvatar;
 }
 export async function writeJson(kv:KVNamespace,key:string,value:unknown){await kv.put(key,JSON.stringify(value));}

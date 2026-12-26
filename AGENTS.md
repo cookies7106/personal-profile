@@ -60,8 +60,9 @@
 
 ## Favicon 规范
 
-- 页面使用 `/api/favicon` 动态提供 KV 当前头像；头像读取复用 `getAvatar`，不得另存头像副本。
-- 缺少头像时返回默认 SVG。上传、替换、删除头像后必须刷新 Favicon URL 版本参数并禁用过期缓存。
+- 页面首次解析直接加载带版本参数的 `/api/favicon`；该接口复用 `getAvatar` 读取 KV 当前头像并生成自包含 SVG 圆形裁剪，不得另存头像副本。
+- SVG 必须使用 `clipPath` 圆形遮罩和 `xMidYMid slice` 居中 cover 裁切；响应 MIME 为 `image/svg+xml`，缓存策略为 `no-store`。
+- 上传、替换、删除头像后必须刷新 Favicon URL 版本参数；头像缺失、KV 数据无效或图标加载失败时回退项目默认 `public/favicon.svg`。
 
 ## GitHub Actions 规范
 

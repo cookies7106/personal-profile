@@ -7,6 +7,7 @@ const validString=(x:unknown,max:number):x is string=>typeof x==='string'&&x.tri
 const validUrl=(x:string)=>{try{const u=new URL(x);return ['http:','https:','mailto:'].includes(u.protocol)}catch{return false}};
 async function body(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 const defaultFavicon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="20" fill="#565992"/><circle cx="32" cy="32" r="18" fill="#fff"/><circle cx="32" cy="32" r="8" fill="#565992"/></svg>';
+function circularFavicon(avatar:{type:string;data:string}){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><clipPath id="avatar-circle" clipPathUnits="userSpaceOnUse"><circle cx="32" cy="32" r="32"/></clipPath></defs><image x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatar-circle)" href="data:${avatar.type};base64,${avatar.data}"/></svg>`}
 function avatarBytes(data:string){return Uint8Array.from(atob(data),c=>c.charCodeAt(0))}
 function isImage(bytes:Uint8Array,type:string){const hex=(n:number)=>bytes[n]?.toString(16).padStart(2,'0');if(type==='image/png')return [0,1,2,3,4,5,6,7].map(hex).join('')==='89504e470d0a1a0a';if(type==='image/jpeg')return hex(0)==='ff'&&hex(1)==='d8'&&hex(2)==='ff';if(type==='image/gif')return String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/);if(type==='image/webp')return String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP';return false}
 async function handle(req:Request,env:Env){const u=new URL(req.url),p=u.pathname,m=req.method;const cors=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
@@ -18,9 +19,10 @@ async function handle(req:Request,env:Env){const u=new URL(req.url),p=u.pathname
    const avatar=await getAvatar(env.PROFILE_KV);
    if(!avatar&&p==='/api/avatar')return new Response(null,{status:404,headers:cors});
    if(!avatar){cors.set('Content-Type','image/svg+xml; charset=utf-8');cors.set('Cache-Control','no-store');return new Response(defaultFavicon,{headers:cors})}
+   if(p==='/api/favicon'){cors.set('Content-Type','image/svg+xml; charset=utf-8');cors.set('Cache-Control','no-store');cors.set('ETag',`"favicon-${avatar.data.length}-${avatar.type}"`);return new Response(circularFavicon(avatar),{headers:cors})}
    cors.set('Content-Type',avatar.type);cors.set('Cache-Control','no-store');cors.set('ETag',`"${avatar.data.length}-${avatar.type}"`);
    return new Response(avatarBytes(avatar.data),{headers:cors});
-  }catch{return fail('头像数据无法读取',500)}
+  }catch{if(p==='/api/favicon'){cors.set('Content-Type','image/svg+xml; charset=utf-8');cors.set('Cache-Control','no-store');return new Response(defaultFavicon,{headers:cors})}return fail('头像数据无法读取',500)}
  }
  if(p==='/api/admin/login'&&m==='POST'){const ip=(req.headers.get('CF-Connecting-IP')??'unknown').slice(0,128),rate=await env.LOGIN_LIMITER.limit({key:ip});if(!rate.success)return fail('尝试次数过多，请稍后再试',429);const v=await body(req);if(!env.ADMIN_PASSWORD||!v||typeof v.password!=='string'||v.password.length>1024)return fail('密码错误',401);const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',new TextEncoder().encode(v.password)),crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.ADMIN_PASSWORD))]);const x=new Uint8Array(a),y=new Uint8Array(b);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];if(diff){return fail('密码错误',401)}const s=await createSession(env);return json({csrf:s.csrf},200,{...Object.fromEntries(cors), 'Set-Cookie':cookie('pp_session',s.id,u.protocol==='https:',43200)})}
  const session=await getSession(req,env);
