@@ -11,7 +11,7 @@ export function UtilityBar({defaultTheme='system'}:{defaultTheme?:ThemeMode}){
  useEffect(()=>{try{if(!localStorage.getItem('theme'))setMode(defaultTheme)}catch{}},[defaultTheme]);
  useEffect(()=>{
   const media=window.matchMedia('(prefers-color-scheme: dark)');
-  const apply=()=>{document.documentElement.dataset.theme=mode==='system'?(media.matches?'dark':'light'):mode};
+  const apply=()=>{const resolved=mode==='system'?(media.matches?'dark':'light'):mode;document.documentElement.dataset.theme=resolved;document.querySelector('meta[name=\"theme-color\"]')?.setAttribute('content',resolved==='dark'?'#111116':'#f7f7fb')};
   apply();media.addEventListener('change',apply);return()=>media.removeEventListener('change',apply);
  },[mode]);
  function cycleTheme(){const next:ThemeMode=mode==='system'?'light':mode==='light'?'dark':'system';setMode(next);try{localStorage.setItem('theme',next)}catch{}}
