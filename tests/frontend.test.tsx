@@ -1,4 +1,5 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
+import {act} from 'react';
 
 function installMatchMedia(){
  const implementation=vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -21,8 +22,10 @@ describe('frontend',()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:false,error:'请先登录'}),{status:401,headers:{'Content-Type':'application/json'}})));
   await import('../src/main');await new Promise(resolve=>setTimeout(resolve,10));
   expect(document.body.textContent).toContain('Administrator password');expect(document.querySelector('input[type=password]')).not.toBeNull();
-  document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click();
-  [...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'))?.click();
+  await act(async()=>{document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click()});
+  const simplified=[...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'));
+  expect(simplified).toBeDefined();
+  await act(async()=>{simplified?.click()});
   expect(document.body.textContent).toContain('管理员密码');expect(localStorage.getItem('locale')).toBe('zh-CN');history.pushState({},'','/');
  });
 });
