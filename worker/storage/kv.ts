@@ -1,8 +1,9 @@
 import type { Contact, Profile, Settings } from '../types';
+export interface StoredAvatar{type:'image/png'|'image/jpeg'|'image/webp'|'image/gif';data:string}
 const defaults = {
  profile:{name:'Your Name',bio:''} satisfies Profile,
  contacts:[{id:'github',name:'GitHub',icon:'github',url:'https://github.com/',order:0,enabled:true}] satisfies Contact[],
- settings:{title:'个人主页',description:'欢迎来到我的个人主页。',displayName:'Your Name',defaultTheme:'system'} satisfies Settings
+ settings:{title:'Personal profile',description:'A small place to find me.',displayName:'Your Name',defaultTheme:'system'} satisfies Settings
 };
 export async function readJson<T>(kv:KVNamespace,key:string,fallback:T):Promise<T>{
  const raw=await kv.get(key); if(!raw)return structuredClone(fallback);
@@ -11,4 +12,11 @@ export async function readJson<T>(kv:KVNamespace,key:string,fallback:T):Promise<
 export const getProfile=(kv:KVNamespace)=>readJson(kv,'profile',defaults.profile);
 export const getContacts=(kv:KVNamespace)=>readJson(kv,'contacts',defaults.contacts);
 export const getSettings=(kv:KVNamespace)=>readJson(kv,'settings',defaults.settings);
+export async function getAvatar(kv:KVNamespace):Promise<StoredAvatar|null>{
+ const raw=await kv.get('avatar');
+ if(!raw)return null;
+ const value=JSON.parse(raw) as Partial<StoredAvatar>;
+ if(!['image/png','image/jpeg','image/webp','image/gif'].includes(value.type??'')||typeof value.data!=='string')throw new Error('Stored avatar data is invalid');
+ return value as StoredAvatar;
+}
 export async function writeJson(kv:KVNamespace,key:string,value:unknown){await kv.put(key,JSON.stringify(value));}

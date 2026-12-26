@@ -1,17 +1,27 @@
 import type { Contact, Env, Profile, Settings } from './types';
-import { getContacts,getProfile,getSettings,writeJson } from './storage/kv';
+import { getAvatar,getContacts,getProfile,getSettings,writeJson } from './storage/kv';
 import { createSession,destroySession,getSession,cookie,randomToken } from './auth/session';
 const json=(data:unknown,status=200,headers:HeadersInit={})=>Response.json({ok:status<400,data:status<400?data:undefined,error:status>=400?data:undefined},{status,headers});
 const fail=(message:string,status=400)=>json(message,status);
 const validString=(x:unknown,max:number):x is string=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
 const validUrl=(x:string)=>{try{const u=new URL(x);return ['http:','https:','mailto:'].includes(u.protocol)}catch{return false}};
 async function body(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
+const defaultFavicon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="20" fill="#565992"/><circle cx="32" cy="32" r="18" fill="#fff"/><circle cx="32" cy="32" r="8" fill="#565992"/></svg>';
+function avatarBytes(data:string){return Uint8Array.from(atob(data),c=>c.charCodeAt(0))}
 function isImage(bytes:Uint8Array,type:string){const hex=(n:number)=>bytes[n]?.toString(16).padStart(2,'0');if(type==='image/png')return [0,1,2,3,4,5,6,7].map(hex).join('')==='89504e470d0a1a0a';if(type==='image/jpeg')return hex(0)==='ff'&&hex(1)==='d8'&&hex(2)==='ff';if(type==='image/gif')return String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/);if(type==='image/webp')return String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP';return false}
 async function handle(req:Request,env:Env){const u=new URL(req.url),p=u.pathname,m=req.method;const cors=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
  if(p==='/api/profile'&&m==='GET'){const profile=await getProfile(env.PROFILE_KV);return json({name:profile.name},200,cors)}
  if(p==='/api/contacts'&&m==='GET')return json((await getContacts(env.PROFILE_KV)).filter(x=>x.enabled).sort((a,b)=>a.order-b.order),200,cors);
  if(p==='/api/settings'&&m==='GET')return json(await getSettings(env.PROFILE_KV),200,cors);
- if(p==='/api/avatar'&&m==='GET'){const raw=await env.PROFILE_KV.get('avatar');if(!raw)return new Response(null,{status:404,headers:cors});try{const a=JSON.parse(raw) as {type:string;data:string};const b=Uint8Array.from(atob(a.data),c=>c.charCodeAt(0));cors.set('Content-Type',a.type);cors.set('Cache-Control','no-store');cors.set('ETag',`"${a.data.length}-${a.type}"`);return new Response(b,{headers:cors})}catch{return fail('头像数据无法读取',500)}}
+ if((p==='/api/avatar'||p==='/api/favicon')&&m==='GET'){
+  try{
+   const avatar=await getAvatar(env.PROFILE_KV);
+   if(!avatar&&p==='/api/avatar')return new Response(null,{status:404,headers:cors});
+   if(!avatar){cors.set('Content-Type','image/svg+xml; charset=utf-8');cors.set('Cache-Control','no-store');return new Response(defaultFavicon,{headers:cors})}
+   cors.set('Content-Type',avatar.type);cors.set('Cache-Control','no-store');cors.set('ETag',`"${avatar.data.length}-${avatar.type}"`);
+   return new Response(avatarBytes(avatar.data),{headers:cors});
+  }catch{return fail('头像数据无法读取',500)}
+ }
  if(p==='/api/admin/login'&&m==='POST'){const ip=(req.headers.get('CF-Connecting-IP')??'unknown').slice(0,128),rate=await env.LOGIN_LIMITER.limit({key:ip});if(!rate.success)return fail('尝试次数过多，请稍后再试',429);const v=await body(req);if(!env.ADMIN_PASSWORD||!v||typeof v.password!=='string'||v.password.length>1024)return fail('密码错误',401);const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',new TextEncoder().encode(v.password)),crypto.subtle.digest('SHA-256',new TextEncoder().encode(env.ADMIN_PASSWORD))]);const x=new Uint8Array(a),y=new Uint8Array(b);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];if(diff){return fail('密码错误',401)}const s=await createSession(env);return json({csrf:s.csrf},200,{...Object.fromEntries(cors), 'Set-Cookie':cookie('pp_session',s.id,u.protocol==='https:',43200)})}
  const session=await getSession(req,env);
  if(p==='/api/admin/logout'&&m==='POST'){if(session)await destroySession(session.id,env);return json(null,200,{...Object.fromEntries(cors),'Set-Cookie':cookie('pp_session','',u.protocol==='https:',0)})}

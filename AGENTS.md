@@ -26,8 +26,9 @@
 - 使用 Cloudflare Workers 运行后端，Cloudflare KV 保存全部持久化数据。
 - 头像必须直接存储于 KV；禁止 R2、D1、外部图床或其他数据服务。
 - 禁止把持久化数据放入 Worker 全局变量；仅使用请求绑定。
-- 使用 `PROFILE_KV` Worker Binding；部署不得删除、重建或重置命名空间。
-- 考虑 KV 最终一致性；头像响应使用短缓存，上传返回带随机参数的新 URL。
+- 使用 `PROFILE_KV` Worker Binding；部署不得删除、重建或重置命名空间。头像和动态 Favicon 共用 `avatar` KV 值。
+- 生产配置关闭 `workers.dev`；不在 Wrangler 配置中新增、替换或删除 Dashboard 管理的自定义域名路由。实际域名绑定需要 Cloudflare Dashboard 确认。
+- 考虑 KV 最终一致性；头像与 Favicon 响应使用 `no-store`，头像更新返回带随机参数的新 URL。
 - KV 免费额度和请求配额会变更，README 中说明其边界并核对 Cloudflare 官方当前限制。
 
 ## 安全规范
@@ -41,13 +42,32 @@
 ## UI 规范
 
 - 前后台统一采用 Material Design 3 视觉语言，优先适配手机。
+- 主题和语言切换统一置于右上角，保持可访问的鼠标、触摸和键盘操作。
 - 主页只展示头像、姓名和启用的联系方式；个人简介仅在后台可编辑，不公开渲染。
 - 提供 light、dark、system 主题，支持减少动态效果设置。
+
+## 国际化规范
+
+- 网站完整支持 English (`en`)、简体中文 (`zh-CN`) 和繁體中文 (`zh-TW`)，默认 English。
+- 所有系统 UI 文本通过 `src/i18n/` 的统一翻译函数管理，三份字典的 key 必须一致；缺少翻译时回退英语。
+- 语言偏好保存在当前用户浏览器，不写入 KV；管理员填写的个人内容不翻译。
+
+## 联系方式图标规范
+
+- 所有联系方式图标只能从 `src/components/contactIcons.tsx` 统一注册表解析。
+- 新增平台优先复用 Lucide 或按需导入 Simple Icons；Matrix 是必需支持项，未知旧图标必须回退 Generic Link。
+- 管理后台通过搜索/分类图标选择器编辑图标；用户填写的显示名称和 URL 原样保存。
+
+## Favicon 规范
+
+- 页面使用 `/api/favicon` 动态提供 KV 当前头像；头像读取复用 `getAvatar`，不得另存头像副本。
+- 缺少头像时返回默认 SVG。上传、替换、删除头像后必须刷新 Favicon URL 版本参数并禁用过期缓存。
 
 ## GitHub Actions 规范
 
 - 主分支部署使用 GitHub Actions，敏感信息只从 Repository Secrets 注入。
 - Cloudflare KV namespace ID 通过 `PROFILE_KV_NAMESPACE_ID` 注入并仅在 Actions runner 临时写入 Wrangler 配置；不得创建或重置 namespace。
+- `workers_dev` 必须保持 `false`；不盲目声明自定义域名。Dashboard 管理的现有域名需保留，变更前先确认绑定状态。
 - 类型检查、测试和构建成功后才可部署。
 - 不把 Secret 写入仓库或构建产物；部署过程中不得重置 KV。
 

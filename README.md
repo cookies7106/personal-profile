@@ -1,23 +1,30 @@
 # 极简个人主页
 
-一个可部署到 Cloudflare Workers 的极简个人主页。主页只展示头像、姓名和启用的联系方式；管理员可通过 `/admin` 登录并管理资料。前端 React + TypeScript + Vite，API 与静态资源由同一个 Worker 提供，所有持久化数据（包括头像）均在 Cloudflare KV。
+一个可部署到 Cloudflare Workers 的极简个人主页。主页只展示头像、姓名和启用的联系方式；管理员可通过 `/admin` 登录并管理资料。前后台系统界面支持 English、简体中文和繁體中文，默认 English。前端 React + TypeScript + Vite，API 与静态资源由同一个 Worker 提供，所有持久化数据（包括头像）均在 Cloudflare KV。
 
 ## 功能
 
-- Material Design 3 风格响应式个人主页，Light、Dark、System 主题，并在浏览器记住偏好。
+- Material Design 3 响应式主页，右上角主题与语言菜单；Light、Dark、System 主题和三语言偏好按浏览器分别记忆。
+- 英语、简体中文、繁体中文覆盖公开页、后台、加载/错误状态和表单；管理员填写的资料保持原样。
 - 密码登录管理后台，服务端 HttpOnly Session、CSRF Token、登录失败限流、退出登录。
-- 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）、联系方式 CRUD 和排序、网站设置。
+- 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）；标签栏 Favicon 即时跟随头像并在删除后回到默认图标。
+- 可搜索、分类选择的品牌图标（含 Matrix、Element 等）及 Matrix ID 转 matrix.to 链接辅助；未知旧图标回退通用链接。
+- 联系方式 CRUD 和排序、网站设置。
 - 公开 REST API、自动化 Worker API 测试和 GitHub Actions 主分支部署。
 
 ## 技术栈与架构
 
-React、TypeScript、Vite、Lucide、原生 CSS、Cloudflare Workers、Workers Assets、Cloudflare KV、Wrangler、GitHub Actions。Vite 输出 `dist/`；Worker 通过 `ASSETS` 绑定提供 SPA 静态资源，并处理 `/api/*`。KV 键为 `profile`、`contacts`、`settings`、`avatar`、`session:<SHA-256 token>` 。登录限流由 Cloudflare Workers Rate Limiting Binding 承担，不会保存到 KV。头像内容以 Base64 与 MIME 类型存储在 `avatar` JSON 值中。
+React、TypeScript、Vite、Lucide、按需导入的 Simple Icons、原生 CSS、Cloudflare Workers、Workers Assets、Cloudflare KV、Wrangler、GitHub Actions。Vite 输出 `dist/`；Worker 通过 `ASSETS` 绑定提供 SPA 静态资源，并处理 `/api/*`；`/api/avatar` 和 `/api/favicon` 共享 KV 中的 `avatar` 值。KV 键为 `profile`、`contacts`、`settings`、`avatar`、`session:<SHA-256 token>` 。登录限流由 Cloudflare Workers Rate Limiting Binding 承担，不会保存到 KV。头像内容以 Base64 与 MIME 类型存储在 `avatar` JSON 值中。
 
 ## 目录
 
 ```text
 .github/workflows/deploy.yml  主分支部署
-src/                           React 前端、API 客户端、样式
+src/                           React 前端与样式
+src/i18n/                      en、zh-CN、zh-TW 翻译字典
+src/components/contactIcons.tsx 联系方式图标统一注册表
+src/components/ContactIconPicker.tsx 搜索分类图标选择器
+src/lib/favicon.ts             即时刷新浏览器 Favicon
 worker/index.ts                Worker API 和静态资源路由
 worker/auth/                   Session 与 Cookie 工具
 worker/storage/                KV 读写及默认数据
@@ -42,7 +49,7 @@ npx wrangler login
 npx wrangler kv namespace create PROFILE_KV
 ```
 
-命令返回的 namespace `id` 是本地 Wrangler 运行需要的绑定 ID。生产部署使用 GitHub Secret `PROFILE_KV_NAMESPACE_ID` 注入该 ID；仓库中的 `wrangler.jsonc` 保留占位符，Actions 只在 runner 工作区替换它。不要把 `preview_id` 与生产空间混用，也不要在部署工作流里创建、删除或清空 KV。绑定名称必须保持 `PROFILE_KV`。
+命令返回的 namespace `id` 是本地 Wrangler 运行需要的绑定 ID。生产部署使用 GitHub Secret `PROFILE_KV_NAMESPACE_ID` 注入该 ID；仓库中的 `wrangler.jsonc` 保留占位符，Actions 只在 runner 工作区替换它。`workers_dev` 在配置中关闭。不要把 `preview_id` 与生产空间混用，也不要在部署工作流里创建、删除或清空 KV。绑定名称必须保持 `PROFILE_KV`。
 
 本地运行时，在 `personal-profile/.dev.vars`（已 gitignore）放入：
 
@@ -78,7 +85,7 @@ Wrangler 会使用 `.dev.vars` 的本地 Secret 和 `wrangler.jsonc` 中的 KV n
    - `PROFILE_KV_NAMESPACE_ID`（刚创建的 KV namespace ID）
    - `ADMIN_PASSWORD`（高强度且唯一）
 5. Actions 会安装依赖、类型检查、测试、构建，从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定，然后部署 Worker/Assets，再通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
-6. 在 Actions 页面等待 Deploy job 完成，访问工作流输出的 `workers.dev` 地址及 `/admin`。
+6. 在 Actions 页面等待 Deploy job 完成，通过你在 Cloudflare Dashboard 绑定的自定义域名访问主页及 `/admin`。本项目关闭 `workers.dev`，不在 Wrangler 配置中声明或覆盖自定义域名。
 
 首次部署先部署 Worker，再配置 Secret。部署成功后工作流通过 Secret 命令更新同名 Worker Secret；密码不会作为公开 `vars` 或构建参数注入。以后每次 `main` 更新都会按相同顺序部署。部署不执行 KV namespace 创建、删除或清空，已有数据因此不会被重置。
 
@@ -97,7 +104,7 @@ printf '%s' '新的强密码' | npx wrangler secret put ADMIN_PASSWORD
 
 访问 `/admin`，输入部署时配置的密码。个人资料可更改姓名并编辑仅后台保存的简介；简介不显示在公开主页。头像选择 PNG/JPEG/WebP/GIF 文件，浏览器和 Worker 两侧限制 2 MiB，保存后即时刷新；删除头像后前台显示首字母占位。联系方式可新增、编辑名称/图标/URL、启停、上移/下移、删除，点击保存写入 KV。网站设置可更新标题、描述、显示名称和默认主题。
 
-公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/avatar`。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
+公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/avatar`、`GET /api/favicon`。Favicon 与头像复用同一 KV 图像记录；无头像时返回项目默认 SVG，头像和 Favicon 响应禁用缓存。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
 
 ## 检查命令
 
@@ -121,6 +128,7 @@ KV 是最终一致性存储：写入在其他边缘位置传播需要时间，�
 - **头像不能上传**：确认 MIME 与真实格式相符，文件不大于 2 MiB，并检查后台 Session 是否过期；重新登录可刷新 CSRF token。
 - **更新后暂时看到旧头像/资料**：KV 最终一致性会造成短暂延迟；头像 URL 有版本参数，等待传播或刷新。
 - **Actions 安装失败**：检查 Node 22 环境、npm registry 可访问性及依赖日志；工作流失败会停止，不会运行部署步骤。
+- **workers.dev 关闭后打不开**：请确认 Worker 的自定义域名仍绑定在 Cloudflare Dashboard 的 Domains & Routes；Wrangler 配置有意不声明或管理该 Dashboard 路由。
 
 ## 安全说明
 
@@ -129,3 +137,9 @@ Session 标识仅以 SHA-256 摘要形式作为 KV key，浏览器 Cookie 使用
 ## 许可证
 
 本项目采用 [MIT License](LICENSE)。
+
+## 语言与联系方式图标
+
+默认界面语言为 English。右上角语言菜单可切换 English、简体中文或繁體中文；偏好保存在本机浏览器，不写入 Cloudflare KV。所有系统界面文本来自 `src/i18n/`。个人资料、联系方式名称和 URL 是管理员提供的内容，不做自动翻译。
+
+联系方式编辑区可搜索并按社交、通讯/联邦、开发平台和其他分类选择图标。平台品牌图标从 Simple Icons 按需导入，其他图标使用 Lucide；Matrix ID（例如 `@name:example.org`）可通过显式按钮转换为 `https://matrix.to/#/@name:example.org`，普通 URL 不会被自动改写。品牌图标由 Simple Icons 项目提供，使用时请遵循其品牌与商标规范。
