@@ -10,17 +10,21 @@
 - 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）；标签栏 Favicon 即时跟随头像，以 SVG `clipPath` 居中裁成透明圆形，删除后回到项目默认图标。
 - 可搜索、分类选择的品牌图标（含 Matrix、Element 等）及 Matrix ID 转 matrix.to 链接辅助；未知旧图标回退通用链接。
 - 联系方式 CRUD 和排序、网站设置。
+- 可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域。
+- 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。
+- 主页使用浏览器原生平滑滚动和服务区锚点引导；减少动态效果设置会关闭平滑滚动。
 - 公开 REST API、自动化 Worker API 测试和 GitHub Actions 主分支部署。
 
 ## 技术栈与架构
 
-React、TypeScript、Vite、Lucide、按需导入的 Simple Icons、原生 CSS、Cloudflare Workers、Workers Assets、Cloudflare KV、Wrangler、GitHub Actions。Vite 输出 `dist/`；Worker 通过 `ASSETS` 绑定提供 SPA 静态资源，并处理 `/api/*`；`/api/avatar` 和 `/api/favicon` 共享 KV 中的 `avatar` 值。Favicon 接口使用现有 Base64/MIME 数据生成自包含 SVG，`clipPath` 与 `xMidYMid slice` 实现透明正圆和居中 cover 裁切，不另存副本。KV 键为 `profile`、`contacts`、`settings`、`avatar`、`session:<SHA-256 token>` 。登录限流由 Cloudflare Workers Rate Limiting Binding 承担，不会保存到 KV。头像内容以 Base64 与 MIME 类型存储在 `avatar` JSON 值中。
+React、TypeScript、Vite、Lucide、按需导入的 Simple Icons、原生 CSS、Cloudflare Workers、Workers Assets、Cloudflare KV、Wrangler、GitHub Actions。Vite 输出 `dist/`；Worker 通过 `ASSETS` 绑定提供 SPA 静态资源，并处理 `/api/*`；`/api/avatar` 和 `/api/favicon` 共享 KV 中的 `avatar` 值。Favicon 接口使用现有 Base64/MIME 数据生成自包含 SVG，`clipPath` 与 `xMidYMid slice` 实现透明正圆和居中 cover 裁切，不另存副本。KV 键包括 `profile`、`contacts`、`settings`、`avatar`、`public-services`、`public-service-icon:<id>`、`session:<SHA-256 token>`。服务图标独立存储，避免放大服务列表值。登录限流由 Cloudflare Workers Rate Limiting Binding 承担，不会保存到 KV。头像内容以 Base64 与 MIME 类型存储在 `avatar` JSON 值中。
 
 ## 目录
 
 ```text
 .github/workflows/deploy.yml  主分支部署
 src/                           React 前端与样式
+src/components/PublicNetworkServices* 服务展示与后台管理组件
 src/i18n/                      en、zh-CN、zh-TW 翻译字典
 src/components/contactIcons.tsx 联系方式图标统一注册表
 src/components/ContactIconPicker.tsx 搜索分类图标选择器
@@ -104,7 +108,9 @@ printf '%s' '新的强密码' | npx wrangler secret put ADMIN_PASSWORD
 
 访问 `/admin`，输入部署时配置的密码。个人资料可更改姓名并编辑仅后台保存的简介；简介不显示在公开主页。头像选择 PNG/JPEG/WebP/GIF 文件，浏览器和 Worker 两侧限制 2 MiB，保存后即时刷新；删除头像后前台显示首字母占位。联系方式可新增、编辑名称/图标/URL、启停、上移/下移、删除，点击保存写入 KV。网站设置可更新标题、描述、显示名称和默认主题。
 
-公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/avatar`、`GET /api/favicon`。HTML 首次解析时直接请求带版本参数的 `/api/favicon`；接口响应 MIME 为 `image/svg+xml`，使用 `no-store`，以 SVG `clipPath` 对 KV 当前头像进行圆形 cover 裁剪。PNG、JPEG、WebP、GIF 均通过 data URI 保留原 MIME；没有头像或读取失败时返回项目默认 SVG。上传、替换或删除后前端刷新带时间戳的 Favicon URL，浏览器不会长时间复用旧头像。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
+「公共网络服务」模块允许添加、编辑、删除服务，设置显示名称、简介、HTTP(S) 地址及顺序。点击服务会在新标签页打开；URL 留空时只作为信息展示。图标可上传 PNG/JPEG/WebP 或严格过滤的 SVG，最大 256 KiB；图标独立写入 `public-service-icon:<id>`，服务元数据写入 `public-services`。先保存新服务后才可上传图标。删除服务或移除图标时 Worker 会删除对应图标值。不会预置 Bitwarden、UnifiedPush 等示例，也不需要清空或迁移已有 KV 数据。
+
+公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/services`、`GET /api/services/:id/icon`、`GET /api/avatar`、`GET /api/favicon`。服务图标 URL 带版本参数且响应 `no-store`。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`GET/PUT /api/admin/services`、`POST/DELETE /api/admin/services/:id/icon`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
 
 ## 检查命令
 
