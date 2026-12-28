@@ -60,6 +60,7 @@
 
 - `PublicNetworkService` 列表使用 `public-services` KV key；每个图标独立存为 `public-service-icon:<id>`，禁止把多个图标合并到列表值。
 - 单个图标最大 256 KiB，只接受真实 PNG、JPEG、WebP 或经严格标签/属性 allowlist 检查的 SVG；用户上传数据不得作为 HTML 注入。
+- 前台和后台服务图标预览均使用圆形 `overflow:hidden` 裁剪框与 `object-fit:cover`，不重写或另存裁剪后的图像数据。
 - 服务读写使用 Worker API。管理写入必须走现有 Session 和 CSRF 检查；URL 仅允许无凭据的 HTTP/HTTPS。
 - 删除服务或移除图标时清理相应图标 KV key。更新服务不能更改头像、资料、联系方式或既有 KV key。
 - 公共主页服务接口失败时不能影响个人资料和联系方式显示；没有服务时不渲染空标题或列表。

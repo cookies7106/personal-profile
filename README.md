@@ -11,7 +11,7 @@
 - 可搜索、分类选择的品牌图标（含 Matrix、Element 等）及 Matrix ID 转 matrix.to 链接辅助；未知旧图标回退通用链接。
 - 联系方式 CRUD 和排序、网站设置。
 - 可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域。
-- 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。
+- 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。前台和后台预览均使用 44px 圆形裁剪框及 `object-fit: cover`，不改变 KV 中的原始图标。
 - 主页使用浏览器原生平滑滚动和服务区锚点引导；减少动态效果设置会关闭平滑滚动。
 - 公开 REST API、自动化 Worker API 测试和 GitHub Actions；所有分支及面向 main 的 PR 都会运行验证，只有 main push / main 上手动运行会进入部署 job。
 
@@ -108,7 +108,7 @@ printf '%s' '新的强密码' | npx wrangler secret put ADMIN_PASSWORD
 
 访问 `/admin`，输入部署时配置的密码。个人资料可更改姓名并编辑仅后台保存的简介；简介不显示在公开主页。头像选择 PNG/JPEG/WebP/GIF 文件，浏览器和 Worker 两侧限制 2 MiB，保存后即时刷新；删除头像后前台显示首字母占位。联系方式可新增、编辑名称/图标/URL、启停、上移/下移、删除，点击保存写入 KV。网站设置可更新标题、描述、显示名称和默认主题。
 
-「公共网络服务」模块允许添加、编辑、删除服务，设置显示名称、简介、HTTP(S) 地址及顺序。点击服务会在新标签页打开；URL 留空时只作为信息展示。图标可上传 PNG/JPEG/WebP 或严格过滤的 SVG，最大 256 KiB；图标独立写入 `public-service-icon:<id>`，服务元数据写入 `public-services`。先保存新服务后才可上传图标。删除服务或移除图标时 Worker 会删除对应图标值。不会预置 Bitwarden、UnifiedPush 等示例，也不需要清空或迁移已有 KV 数据。
+「公共网络服务」模块允许添加、编辑、删除服务，设置显示名称、简介、HTTP(S) 地址及顺序。点击服务会在新标签页打开；URL 留空时只作为信息展示。图标可上传 PNG/JPEG/WebP 或严格过滤的 SVG，最大 256 KiB；图标独立写入 `public-service-icon:<id>`，服务元数据写入 `public-services`。前台和后台预览将图标按正圆形 `cover` 裁剪显示，原文件在 KV 中保持不变。先保存新服务后才可上传图标。删除服务或移除图标时 Worker 会删除对应图标值。不会预置 Bitwarden、UnifiedPush 等示例，也不需要清空或迁移已有 KV 数据。
 
 公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/services`、`GET /api/services/:id/icon`、`GET /api/avatar`、`GET /api/favicon`。服务图标 URL 带版本参数且响应 `no-store`。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`GET/PUT /api/admin/services`、`POST/DELETE /api/admin/services/:id/icon`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
 
