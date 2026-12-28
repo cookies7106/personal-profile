@@ -13,7 +13,7 @@
 - 可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域。
 - 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。
 - 主页使用浏览器原生平滑滚动和服务区锚点引导；减少动态效果设置会关闭平滑滚动。
-- 公开 REST API、自动化 Worker API 测试和 GitHub Actions 主分支部署。
+- 公开 REST API、自动化 Worker API 测试和 GitHub Actions；所有分支及面向 main 的 PR 都会运行验证，只有 main push / main 上手动运行会进入部署 job。
 
 ## 技术栈与架构
 
@@ -22,7 +22,7 @@ React、TypeScript、Vite、Lucide、按需导入的 Simple Icons、原生 CSS�
 ## 目录
 
 ```text
-.github/workflows/deploy.yml  主分支部署
+.github/workflows/deploy.yml  分支/PR 检查与 main 部署
 src/                           React 前端与样式
 src/components/PublicNetworkServices* 服务展示与后台管理组件
 src/i18n/                      en、zh-CN、zh-TW 翻译字典
@@ -88,7 +88,7 @@ Wrangler 会使用 `.dev.vars` 的本地 Secret 和 `wrangler.jsonc` 中的 KV n
    - `CLOUDFLARE_ACCOUNT_ID`
    - `PROFILE_KV_NAMESPACE_ID`（刚创建的 KV namespace ID）
    - `ADMIN_PASSWORD`（高强度且唯一）
-5. Actions 会安装依赖、类型检查、测试、构建，从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定，然后部署 Worker/Assets，再通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
+5. 所有分支 push 和面向 main 的 PR 都会安装锁文件依赖、类型检查、测试和构建。只有 main push 或在 main 上手动运行时，才会从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定、部署 Worker/Assets，并通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
 6. 在 Actions 页面等待 Deploy job 完成，通过你在 Cloudflare Dashboard 绑定的自定义域名访问主页及 `/admin`。本项目关闭 `workers.dev`，不在 Wrangler 配置中声明或覆盖自定义域名。
 
 首次部署先部署 Worker，再配置 Secret。部署成功后工作流通过 Secret 命令更新同名 Worker Secret；密码不会作为公开 `vars` 或构建参数注入。以后每次 `main` 更新都会按相同顺序部署。部署不执行 KV namespace 创建、删除或清空，已有数据因此不会被重置。
