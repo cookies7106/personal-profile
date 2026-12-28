@@ -57,6 +57,9 @@ a.public-service-row:hover{background:var(--surface2)}
 .service-editor-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .service-editor-actions .field-hint{margin-right:auto}
 .service-icon-upload{margin:8px 0 0}
+.service-icon-upload[aria-disabled="true"]{opacity:.64;cursor:help}
+.service-icon-upload:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 58%,transparent);outline-offset:2px}
+.service-icon-input{display:none}
 .service-manager-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
 .service-manager-footer .status{margin:0}
 @media(max-width:600px){.public-services{margin:48px auto 56px}.public-service-row{gap:12px;padding:14px}.service-editor-fields{grid-template-columns:1fr}.service-editor-fields label{margin-top:10px}.public-services-manager .section-head{align-items:center}.public-services-manager .section-head .secondary{flex:none;padding:10px 13px}}

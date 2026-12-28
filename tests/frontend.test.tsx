@@ -1,6 +1,7 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {act} from 'react';
 import {createRoot} from 'react-dom/client';
+import {PublicNetworkServicesManager} from '../src/components/PublicNetworkServicesManager';
 
 function installMatchMedia(){
  const implementation=vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -10,7 +11,7 @@ function installMatchMedia(){
 }
 
 describe('frontend',()=>{
- afterEach(()=>{document.body.innerHTML='';localStorage.clear();Reflect.deleteProperty(window,'matchMedia');vi.unstubAllGlobals();vi.resetModules()});
+ afterEach(()=>{document.body.innerHTML='';localStorage.clear();Reflect.deleteProperty(window,'matchMedia');vi.unstubAllGlobals();vi.restoreAllMocks();vi.resetModules()});
  it('renders the profile, default avatar fallback and enabled contacts',async()=>{
   document.body.innerHTML='<div id="root"></div>';
   installMatchMedia();
@@ -39,5 +40,11 @@ describe('frontend',()=>{
   document.body.innerHTML='<div id="root"></div>';const {PublicNetworkServices}=await import('../src/components/PublicNetworkServices');const {setLocale}=await import('../src/i18n');setLocale('en');
   const root=createRoot(document.querySelector('#root')!);await act(async()=>root.render(<PublicNetworkServices services={[{id:'one',name:'Service One',description:'A description',icon:null,url:'https://service.example',order:1},{id:'two',name:'Service Two',description:'',icon:null,url:null,order:0}]}/>));
   const rows=[...document.querySelectorAll('.public-service-row')];expect(rows).toHaveLength(2);expect(rows[0].textContent).toContain('Service Two');expect(rows[0].tagName).toBe('ARTICLE');expect(rows[1].tagName).toBe('A');expect(rows[1].getAttribute('rel')).toBe('noopener noreferrer');expect(rows[1].getAttribute('target')).toBe('_blank');expect(document.querySelectorAll('.public-service-icon svg')).toHaveLength(2);await act(async()=>root.unmount());
+ });
+ it('opens the service icon file picker from an explicit upload button',async()=>{
+  document.body.innerHTML='<div id="root"></div>';vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:true,data:[{id:'matrix',name:'Matrix',description:'Chat',icon:null,url:'https://matrix.org',order:0}]}),{status:200,headers:{'Content-Type':'application/json'}})));
+  const pickerClick=vi.spyOn(HTMLInputElement.prototype,'click').mockImplementation(()=>{}),root=createRoot(document.querySelector('#root')!);
+  await act(async()=>{root.render(<PublicNetworkServicesManager/>);await new Promise(resolve=>setTimeout(resolve,0))});
+  const button=document.querySelector<HTMLButtonElement>('.service-icon-upload');expect(button).not.toBeNull();await act(async()=>button?.click());expect(pickerClick).toHaveBeenCalledOnce();await act(async()=>root.unmount());
  });
 });
