@@ -1,7 +1,8 @@
 import {localizeApiError,t} from '../i18n';
 export type Contact={id:string;name:string;icon:string;url:string;order:number;enabled:boolean};
 export type Profile={name:string;bio:string};
-export type Settings={title:string;description:string;displayName:string;defaultTheme:'system'|'light'|'dark'};
+export type Settings={title:string;description:string;displayName:string;defaultTheme:'system'|'light'|'dark';showAboutWebsite:boolean;launchDate:string|null};
+export type SiteStats={visitCount:number};
 export type PublicNetworkService={id:string;name:string;description:string;icon:string|null;url:string|null;order:number};
 type ApiResponse<T>={ok:boolean;data?:T;error?:unknown};
 let csrf='';

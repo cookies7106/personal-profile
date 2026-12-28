@@ -5,6 +5,7 @@ import {PublicNetworkServices} from '../components/PublicNetworkServices';
 import {UtilityBar} from '../components/UtilityBar';
 import {useTranslation} from '../i18n';
 import type {PublicNetworkService} from '../lib/api';
+import {AboutWebsite} from '../components/AboutWebsite';
 
 export function Home(){
  const {t,locale}=useTranslation();
@@ -20,6 +21,5 @@ export function Home(){
   <h1>{profile?.name??(failed?t('home.loadError'):t('home.loading'))}</h1>
   <p className="subtitle">{settings?.description??(failed?'':t('home.loading'))}</p>
   {contacts.length>0?<nav className="contacts" aria-label={t('home.contactsLabel')}>{contacts.map(contact=><a className="contact" key={contact.id} href={contact.url} target="_blank" rel="noopener noreferrer" aria-label={contact.name}><ContactIcon name={contact.icon} size={20}/><span>{contact.name}</span></a>)}</nav>:profile&&!failed?<p className="empty-state">{t('home.noContacts')}</p>:null}
-  {services.length>0&&<a className="scroll-cue" href="#public-network-services"><span>{t('navigation.scrollServices')}</span><span aria-hidden="true">↓</span></a>}
- </section><PublicNetworkServices services={services}/></main>;
+ </section><PublicNetworkServices services={services}/>{settings&&settings.showAboutWebsite!==false&&<AboutWebsite launchDate={settings.launchDate??null} displayName={settings.displayName} locale={locale}/>}</main>;
 }

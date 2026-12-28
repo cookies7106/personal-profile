@@ -27,8 +27,6 @@
 @media(max-width:420px){.site-navbar{min-height:58px;padding:0 8px}.site-nav-links{gap:0}.site-nav-button{min-height:40px;padding:0 9px;font-size:13px}.site-navbar-controls{gap:0}.site-navbar-controls .icon-button{width:40px;height:40px}}
 
 html{scroll-behavior:smooth;scroll-padding-top:1rem}
-.scroll-cue{display:inline-flex;align-items:center;gap:8px;margin-top:28px;padding:8px 12px;border-radius:999px;color:var(--muted);font-size:12px;transition:background .18s,color .18s}
-.scroll-cue:hover{background:var(--surface2);color:var(--text)}
 .public-services{width:min(560px,calc(100% - 32px));margin:64px auto 72px;scroll-margin-top:20px}
 .public-services h2{margin:0 0 18px;font-size:19px;font-weight:600;letter-spacing:-.01em}
 .public-services-list{overflow:hidden;border:1px solid var(--border);border-radius:20px;background:var(--surface)}
@@ -69,3 +67,12 @@ a.public-service-row:hover{background:var(--surface2)}
 @media(max-width:600px){.public-services{margin:48px auto 56px}.public-service-row{gap:12px;padding:14px}.service-editor-fields{grid-template-columns:1fr}.service-editor-fields label{margin-top:10px}.public-services-manager .section-head{align-items:center}.public-services-manager .section-head .secondary{flex:none;padding:10px 13px}}
 @media(max-width:760px){.side-link{flex:none;width:auto;white-space:nowrap;padding:9px 12px;font-size:13px}.side-link svg{width:15px}.side{padding:8px 0;gap:4px}}
 @media(prefers-reduced-motion:reduce){.public-services-title.reveal-ready,.public-service-row.reveal-ready{opacity:1;transform:none;transition:none}}
+.about-website{width:min(560px,calc(100% - 32px));margin:0 auto 28px;padding:22px 0 0;border-top:1px solid var(--border);text-align:left;color:var(--muted)}
+.about-website h2{margin:0 0 16px;color:var(--text);font-size:16px;font-weight:600;letter-spacing:-.01em}
+.about-website-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
+.about-website-details div{min-width:0}
+.about-website-details dt{margin-bottom:5px;font-size:12px}
+.about-website-details dd{margin:0;color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.about-website-copyright{margin:22px 0 0;font-size:11px}
+.panel label.about-toggle{display:flex;align-items:center;justify-content:flex-start;color:var(--text)!important}
+@media(max-width:600px){.about-website{margin-bottom:22px;padding-top:18px}.about-website-details{grid-template-columns:1fr;gap:12px}}

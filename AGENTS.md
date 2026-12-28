@@ -48,7 +48,7 @@
 - 提供 light、dark、system 主题，支持减少动态效果设置。
 - 主页资料下方、主页内容末尾可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列自然排版，不添加示例生产数据或固定高度/占位留白。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
 - 公共服务区域使用轻量 IntersectionObserver 进入动画，标题先于服务条目、条目按顺序渐入；尊重 `prefers-reduced-motion`，不得拦截原生滚动。
-- 主页滚动使用浏览器原生平滑滚动、锚点定位和轻量引导；不得拦截 wheel 或模拟惯性，必须尊重 `prefers-reduced-motion`。
+- 主页滚动使用浏览器原生滚动和锚点定位；删除旧的 “Scroll to services” 首页引导按钮，但保留 `public-network-services` 区域 ID。不得拦截 wheel 或模拟惯性，必须尊重 `prefers-reduced-motion`。
 
 ## 国际化规范
 
@@ -78,6 +78,15 @@
 - 页面首次解析直接加载带版本参数的 `/api/favicon`；该接口复用 `getAvatar` 读取 KV 当前头像并生成自包含 SVG 圆形裁剪，不得另存头像副本。
 - SVG 必须使用 `clipPath` 圆形遮罩和 `xMidYMid slice` 居中 cover 裁切；响应 MIME 为 `image/svg+xml`，缓存策略为 `no-store`。
 - 上传、替换、删除头像后必须刷新 Favicon URL 版本参数；头像缺失、KV 数据无效或图标加载失败时回退项目默认 `public/favicon.svg`。
+
+## About Website 与访问统计规范
+
+- About Website 位于公共网络服务区域之后、主页最底部；关闭 `settings.showAboutWebsite` 时必须隐藏完整页脚且不留下空容器。旧 KV 设置缺少此字段时按开启读取，不执行破坏性迁移。
+- `settings.launchDate` 只接受 `YYYY-MM-DD` 或 `null`。不得编造启用日期；以 UTC 日期零点计算运行时间，每分钟更新一次。
+- 访问统计与网站设置分开存储在 `site-stats` KV key，数据形状为 `{ "visitCount": number }`。`GET /api/stats` 只读，禁止提供由客户端传入增量或总数的接口。
+- 仅在生产 apex 域名 `/` 成功返回 HTML 且请求符合浏览器文档导航特征时计数；跳过预览域名、API/静态资源/后台请求、已有会话标记及已知自动化或爬虫 User-Agent。会话标记使用 Secure、HttpOnly、SameSite=Lax Cookie。不得保存明文 IP 或浏览历史。
+- 主页服务失败不能阻止页面显示。访问计数通过 KV 读、加一、写回；KV 最终一致且不提供原子比较交换，并发首次访问可能覆盖更新并导致少计。不得宣称计数绝对精确，不为此擅自添加付费或新数据库。
+- 关闭/重新开启 About Website 或修改启用日期不得清除、覆盖或重置 `site-stats`。
 
 ## GitHub Actions 规范
 

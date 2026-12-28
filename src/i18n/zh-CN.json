@@ -1,6 +1,5 @@
 {
   "services.saveFirst": "请先保存服务，再上传图标。",
-  "navigation.scrollServices": "向下浏览服务",
   "services.title": "公共网络服务",
   "services.adminHint": "管理个人主页下方展示的公共服务。",
   "services.add": "添加服务",
@@ -158,5 +157,17 @@
   "icons.patreon": "Patreon",
   "icons.paypal": "PayPal",
   "icons.link": "通用链接",
-  "actions.removeAvatarConfirm": "确定删除当前头像吗？"
+  "actions.removeAvatarConfirm": "确定删除当前头像吗？",
+  "about.title": "关于网站",
+  "about.uptime": "网站运行时间",
+  "about.visitCount": "访问次数",
+  "about.show": "显示关于网站",
+  "about.launchDate": "网站启用日期",
+  "about.launchDateHint": "尚未确认正式启用日期时请留空。运行时间按 UTC 计算。",
+  "about.notConfigured": "尚未设置",
+  "about.notLaunched": "启用日期尚未到来",
+  "about.days": "天",
+  "about.hours": "小时",
+  "about.minutes": "分钟",
+  "about.unavailable": "暂不可用"
 }

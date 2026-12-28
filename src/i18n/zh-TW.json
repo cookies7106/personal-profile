@@ -1,6 +1,5 @@
 {
   "services.saveFirst": "請先儲存服務，再上傳圖示。",
-  "navigation.scrollServices": "向下瀏覽服務",
   "services.title": "公共網絡服務",
   "services.adminHint": "管理個人主頁下方顯示的公共服務。",
   "services.add": "新增服務",
@@ -158,5 +157,17 @@
   "icons.patreon": "Patreon",
   "icons.paypal": "PayPal",
   "icons.link": "通用連結",
-  "actions.removeAvatarConfirm": "確定要刪除目前的頭像嗎？"
+  "actions.removeAvatarConfirm": "確定要刪除目前的頭像嗎？",
+  "about.title": "關於網站",
+  "about.uptime": "網站運行時間",
+  "about.visitCount": "訪問次數",
+  "about.show": "顯示關於網站",
+  "about.launchDate": "網站啟用日期",
+  "about.launchDateHint": "尚未確認正式啟用日期時請留空。運行時間按 UTC 計算。",
+  "about.notConfigured": "尚未設定",
+  "about.notLaunched": "啟用日期尚未到來",
+  "about.days": "天",
+  "about.hours": "小時",
+  "about.minutes": "分鐘",
+  "about.unavailable": "暫時無法取得"
 }
