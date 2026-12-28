@@ -46,6 +46,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Build frontend for deployment
+        run: npm run build
       - name: Configure production KV binding
         env:
           PROFILE_KV_NAMESPACE_ID: ${{ secrets.PROFILE_KV_NAMESPACE_ID }}

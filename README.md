@@ -88,7 +88,7 @@ Wrangler 会使用 `.dev.vars` 的本地 Secret 和 `wrangler.jsonc` 中的 KV n
    - `CLOUDFLARE_ACCOUNT_ID`
    - `PROFILE_KV_NAMESPACE_ID`（刚创建的 KV namespace ID）
    - `ADMIN_PASSWORD`（高强度且唯一）
-5. 所有分支 push 和面向 main 的 PR 都会安装锁文件依赖、类型检查、测试和构建。只有 main push 或在 main 上手动运行时，才会从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定、部署 Worker/Assets，并通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
+5. 所有分支 push 和面向 main 的 PR 都会安装锁文件依赖、类型检查、测试和构建。由于验证和部署使用独立 runner，main 部署 job 会另外构建一次前端，生成 Wrangler 需要的 `dist/`。只有 main push 或在 main 上手动运行时，才会从 `PROFILE_KV_NAMESPACE_ID` Secret 在 runner 临时配置 KV 绑定、部署 Worker/Assets，并通过 `wrangler secret put ADMIN_PASSWORD` 写入 Worker Secret。
 6. 在 Actions 页面等待 Deploy job 完成，通过你在 Cloudflare Dashboard 绑定的自定义域名访问主页及 `/admin`。本项目关闭 `workers.dev`，不在 Wrangler 配置中声明或覆盖自定义域名。
 
 首次部署先部署 Worker，再配置 Secret。部署成功后工作流通过 Secret 命令更新同名 Worker Secret；密码不会作为公开 `vars` 或构建参数注入。以后每次 `main` 更新都会按相同顺序部署。部署不执行 KV namespace 创建、删除或清空，已有数据因此不会被重置。
