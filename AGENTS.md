@@ -42,11 +42,12 @@
 ## UI 规范
 
 - 前后台统一采用 Material Design 3 视觉语言，优先适配手机。
-- 公开页顶部使用全宽横向导航栏：Blog、Projects 仅为无跳转视觉入口；现有主题和语言控件在同一栏右侧复用原交互。管理员后台保留现有工具栏布局。
+- 公开页顶部使用全宽 sticky 横向导航栏：Blog、Projects 仅为无跳转视觉入口；现有主题和语言控件在同一栏右侧复用原交互。管理员后台使用带实际菜单项图标和选中态的侧栏页面切换，切换时保留未保存表单。
 - 导航栏在桌面和移动端保持左右分布、单行且不溢出；所有按钮保持可访问的鼠标、触摸和键盘操作。
 - 主页只展示头像、姓名和启用的联系方式；个人简介仅在后台可编辑，不公开渲染。
 - 提供 light、dark、system 主题，支持减少动态效果设置。
-- 主页资料下方可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列展示，不添加示例生产数据。
+- 主页资料下方可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列展示，不添加示例生产数据。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
+- 公共服务区域使用轻量 IntersectionObserver 进入动画，尊重 `prefers-reduced-motion`，不得拦截原生滚动。
 - 主页滚动使用浏览器原生平滑滚动、锚点定位和轻量引导；不得拦截 wheel 或模拟惯性，必须尊重 `prefers-reduced-motion`。
 
 ## 国际化规范
@@ -60,7 +61,7 @@
 
 - `PublicNetworkService` 列表使用 `public-services` KV key；每个图标独立存为 `public-service-icon:<id>`，禁止把多个图标合并到列表值。
 - 单个图标最大 256 KiB，只接受真实 PNG、JPEG、WebP 或经严格标签/属性 allowlist 检查的 SVG；用户上传数据不得作为 HTML 注入。
-- 前台和后台服务图标预览均使用圆形 `overflow:hidden` 裁剪框与 `object-fit:cover`，不重写或另存裁剪后的图像数据。
+- 前台和后台服务图标预览均使用圆角方形/squircle `overflow:hidden` 框与 `object-fit:contain`，不重写或另存图像数据。头像和 Favicon 继续使用圆形效果。
 - 服务读写使用 Worker API。管理写入必须走现有 Session 和 CSRF 检查；URL 仅允许无凭据的 HTTP/HTTPS。
 - 删除服务或移除图标时清理相应图标 KV key。更新服务不能更改头像、资料、联系方式或既有 KV key。
 - 公共主页服务接口失败时不能影响个人资料和联系方式显示；没有服务时不渲染空标题或列表。

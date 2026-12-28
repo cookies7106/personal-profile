@@ -2,6 +2,7 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PublicNetworkServicesManager} from '../src/components/PublicNetworkServicesManager';
+import {Admin} from '../src/pages/Admin';
 
 function installMatchMedia(){
  const implementation=vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -46,5 +47,12 @@ describe('frontend',()=>{
   const root=createRoot(document.querySelector('#root')!);
   await act(async()=>{root.render(<PublicNetworkServicesManager/>);await new Promise(resolve=>setTimeout(resolve,0))});
   const label=document.querySelector<HTMLLabelElement>('.service-icon-upload'),input=label?.querySelector<HTMLInputElement>('input[type=file]');expect(label).not.toBeNull();expect(input?.disabled).toBe(false);expect(input?.accept).toContain('image/png');await act(async()=>root.unmount());
+ });
+ it('switches admin sections without losing unsaved profile edits',async()=>{
+  document.body.innerHTML='<div id="root"></div>';installMatchMedia();const {setLocale}=await import('../src/i18n');setLocale('en');vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const path=String(input);const data=path.endsWith('/api/admin/session')?{csrf:'test-token'}:path.endsWith('/api/admin/profile')?{name:'Mina',bio:''}:path.endsWith('/api/admin/contacts')||path.endsWith('/api/admin/services')?[]:{title:'Mina',description:'',displayName:'Mina',defaultTheme:'system'};return new Response(JSON.stringify({ok:true,data}),{status:200,headers:{'Content-Type':'application/json'}})}));
+  const root=createRoot(document.querySelector('#root')!);await act(async()=>{root.render(<Admin/>);await new Promise(resolve=>setTimeout(resolve,0))});
+  const profileNav=document.querySelector<HTMLButtonElement>('.side-link[aria-current="page"]');expect(profileNav).not.toBeNull();expect(document.querySelector('#overview')?.hasAttribute('hidden')).toBe(false);await act(async()=>document.querySelectorAll<HTMLButtonElement>('.side-link')[1]?.click());expect(document.querySelector('#overview')?.hasAttribute('hidden')).toBe(true);
+  const input=document.querySelector<HTMLInputElement>('#profile input');expect(input).not.toBeNull();await act(async()=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;setter?.call(input,'Unsaved name');input?.dispatchEvent(new Event('input',{bubbles:true}));input?.dispatchEvent(new Event('change',{bubbles:true}))});
+  await act(async()=>document.querySelectorAll<HTMLButtonElement>('.side-link')[0]?.click());await act(async()=>document.querySelectorAll<HTMLButtonElement>('.side-link')[1]?.click());expect(document.querySelector<HTMLInputElement>('#profile input')?.value).toBe('Unsaved name');await act(async()=>root.unmount());
  });
 });

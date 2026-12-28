@@ -4,14 +4,14 @@
 
 ## 功能
 
-- Material Design 3 响应式主页，顶部横向栏左侧提供 Blog / Projects 视觉入口，右侧保留主题与语言菜单；Light、Dark、System 主题和三语言偏好按浏览器分别记忆。
+- Material Design 3 响应式主页，顶部 sticky 横向栏左侧提供 Blog / Projects 视觉入口，右侧保留主题与语言菜单；Light、Dark、System 主题和三语言偏好按浏览器分别记忆。
 - 英语、简体中文、繁体中文覆盖公开页、后台、加载/错误状态和表单；管理员填写的资料保持原样。
 - 密码登录管理后台，服务端 HttpOnly Session、CSRF Token、登录失败限流、退出登录。
 - 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）；标签栏 Favicon 即时跟随头像，以 SVG `clipPath` 居中裁成透明圆形，删除后回到项目默认图标。
 - 可搜索、分类选择的品牌图标（含 Matrix、Element 等）及 Matrix ID 转 matrix.to 链接辅助；未知旧图标回退通用链接。
 - 联系方式 CRUD 和排序、网站设置。
 - 可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域。
-- 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。前台和后台预览均使用 44px 圆形裁剪框及 `object-fit: cover`，不改变 KV 中的原始图标。
+- 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。前台和后台预览均使用 44px squircle 框及 `object-fit: contain`，不改变 KV 中的原始图标；服务区域通过 IntersectionObserver 轻量淡入并尊重减少动态效果设置。
 - 主页使用浏览器原生平滑滚动和服务区锚点引导；减少动态效果设置会关闭平滑滚动。
 - 公开 REST API、自动化 Worker API 测试和 GitHub Actions；所有分支及面向 main 的 PR 都会运行验证，只有 main push / main 上手动运行会进入部署 job。
 
@@ -108,7 +108,7 @@ printf '%s' '新的强密码' | npx wrangler secret put ADMIN_PASSWORD
 
 访问 `/admin`，输入部署时配置的密码。个人资料可更改姓名并编辑仅后台保存的简介；简介不显示在公开主页。头像选择 PNG/JPEG/WebP/GIF 文件，浏览器和 Worker 两侧限制 2 MiB，保存后即时刷新；删除头像后前台显示首字母占位。联系方式可新增、编辑名称/图标/URL、启停、上移/下移、删除，点击保存写入 KV。网站设置可更新标题、描述、显示名称和默认主题。
 
-「公共网络服务」模块允许添加、编辑、删除服务，设置显示名称、简介、HTTP(S) 地址及顺序。点击服务会在新标签页打开；URL 留空时只作为信息展示。图标可上传 PNG/JPEG/WebP 或严格过滤的 SVG，最大 256 KiB；图标独立写入 `public-service-icon:<id>`，服务元数据写入 `public-services`。前台和后台预览将图标按正圆形 `cover` 裁剪显示，原文件在 KV 中保持不变。先保存新服务后才可上传图标。删除服务或移除图标时 Worker 会删除对应图标值。不会预置 Bitwarden、UnifiedPush 等示例，也不需要清空或迁移已有 KV 数据。
+「公共网络服务」模块允许添加、编辑、删除服务，设置显示名称、简介、HTTP(S) 地址及顺序。点击服务会在新标签页打开；URL 留空时只作为信息展示。图标可上传 PNG/JPEG/WebP 或严格过滤的 SVG，最大 256 KiB；图标独立写入 `public-service-icon:<id>`，服务元数据写入 `public-services`。前台和后台预览使用圆角方形框及 `object-fit:contain`，保留原图比例且不影响头像/Favicon 的圆形效果。服务区标题与条目使用轻量 IntersectionObserver 淡入动画，并遵守减少动态效果设置。先保存新服务后才可上传图标。删除服务或移除图标时 Worker 会删除对应图标值。不会预置 Bitwarden、UnifiedPush 等示例，也不需要清空或迁移已有 KV 数据。
 
 公开接口：`GET /api/profile`、`GET /api/contacts`、`GET /api/settings`、`GET /api/services`、`GET /api/services/:id/icon`、`GET /api/avatar`、`GET /api/favicon`。服务图标 URL 带版本参数且响应 `no-store`。管理接口：`POST /api/admin/login`、`POST /api/admin/logout`、`GET /api/admin/session`、`GET/PUT /api/admin/profile`、`GET/PUT /api/admin/contacts`、`PUT /api/admin/settings`、`GET/PUT /api/admin/services`、`POST/DELETE /api/admin/services/:id/icon`、`POST/DELETE /api/admin/avatar`。除登录外的管理接口需有效 Session；写入接口还需 `X-CSRF-Token`。
 
@@ -148,6 +148,10 @@ Session 标识仅以 SHA-256 摘要形式作为 KV key，浏览器 Cookie 使用
 
 默认界面语言为 English。右上角语言菜单可切换 English、简体中文或繁體中文；偏好保存在本机浏览器，不写入 Cloudflare KV。所有系统界面文本来自 `src/i18n/`。个人资料、联系方式名称和 URL 是管理员提供的内容，不做自动翻译。
 
-公开主页最顶部是全宽导航栏，Blog 和 Projects 目前只显示为不跳转的按钮入口；主题切换和语言菜单复用现有控件并排列在右侧。导航按钮标签随当前语言切换：Blog / Projects、博客 / 项目、部落格 / 專案。暂未创建对应页面或路由。
+公开主页最顶部是全宽 sticky 导航栏，Blog 和 Projects 目前只显示为不跳转的按钮入口；主题切换和语言菜单复用现有控件并排列在右侧。导航按钮标签随当前语言切换：Blog / Projects、博客 / 项目、部落格 / 專案。暂未创建对应页面或路由。
+
+管理员使用左侧图标导航切换概览、个人资料、公共网络服务、联系方式和设置；面板通过隐藏/显示保留未保存的表单状态。手机端导航可横向滚动。
+
+GitHub Actions 使用 `actions/checkout@v5` 和 `actions/setup-node@v5`（Action 自身为 Node.js 24 runtime）；项目依赖、类型检查、测试和构建仍使用 Node.js 22。
 
 联系方式编辑区可搜索并按社交、通讯/联邦、开发平台和其他分类选择图标。平台品牌图标从 Simple Icons 按需导入，其他图标使用 Lucide；Matrix ID（例如 `@name:example.org`）可通过显式按钮转换为 `https://matrix.to/#/@name:example.org`，普通 URL 不会被自动改写。品牌图标由 Simple Icons 项目提供，使用时请遵循其品牌与商标规范。
