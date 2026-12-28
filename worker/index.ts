@@ -25,7 +25,7 @@ function sanitizeServiceSvg(bytes:Uint8Array):string|null{
   const selfClosing=/\/\s*$/.test(rest);if(selfClosing)rest=rest.replace(/\/\s*$/,'');
   if(name==='svg'){rootCount++;if(rootCount!==1||stack.length!==0)return null}
   let position=0;
-  while(position<rest.length){if(/^\s*$/.test(rest.slice(position)))break;const attr=/^\s*([a-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(rest.slice(position));if(!attr)return null;const key=attr[1].toLowerCase(),value=attr[2]??attr[3]??'';if(!allowedAttributes.has(key)||/[<>]|javascript\s*:|url\s*\(|https?:\/\//i.test(value))return null;if(key==='xmlns'&&value!=='http://www.w3.org/2000/svg')return null;position+=attr[0].length}
+  while(position<rest.length){if(/^\s*$/.test(rest.slice(position)))break;const attr=/^\s*([a-z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(rest.slice(position));if(!attr)return null;const key=attr[1].toLowerCase(),value=attr[2]??attr[3]??'';if(!allowedAttributes.has(key)||/[<>]|javascript\s*:|url\s*\(|https?:\/\//i.test(value)&&key!=='xmlns')return null;if(key==='xmlns'&&value!=='http://www.w3.org/2000/svg')return null;position+=attr[0].length}
   if(name==='svg'&&!/\bxmlns\s*=\s*(["'])http:\/\/www\.w3\.org\/2000\/svg\1/i.test(rest))return null;
   if(!selfClosing)stack.push(name);
  }

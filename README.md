@@ -43,7 +43,7 @@ AGENTS.md                      长期开发约束
 
 ```bash
 cd personal-profile
-npm install
+npm ci
 ```
 
 创建仓库 KV：
