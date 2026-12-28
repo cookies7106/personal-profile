@@ -10,7 +10,7 @@
 - 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）；标签栏 Favicon 即时跟随头像，以 SVG `clipPath` 居中裁成透明圆形，删除后回到项目默认图标。
 - 可搜索、分类选择的品牌图标（含 Matrix、Element 等）及 Matrix ID 转 matrix.to 链接辅助；未知旧图标回退通用链接。
 - 联系方式 CRUD 和排序、网站设置。
-- 可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域。
+- 个人资料内容之后、主页最底部可选展示由管理员维护的「公共网络服务」单列区域；未配置服务时主页不显示该区域或相关留白。
 - 服务支持名称、简介、HTTP(S) 地址、顺序和 PNG/JPEG/WebP/安全 SVG 图标；图标独立保存在 KV，上传上限 256 KiB。前台和后台预览均使用 44px squircle 框及 `object-fit: contain`，不改变 KV 中的原始图标；服务区域通过 IntersectionObserver 轻量淡入并尊重减少动态效果设置。
 - 主页使用浏览器原生平滑滚动和服务区锚点引导；减少动态效果设置会关闭平滑滚动。
 - 公开 REST API、自动化 Worker API 测试和 GitHub Actions；所有分支及面向 main 的 PR 都会运行验证，只有 main push / main 上手动运行会进入部署 job。

@@ -46,8 +46,8 @@
 - 导航栏在桌面和移动端保持左右分布、单行且不溢出；所有按钮保持可访问的鼠标、触摸和键盘操作。
 - 主页只展示头像、姓名和启用的联系方式；个人简介仅在后台可编辑，不公开渲染。
 - 提供 light、dark、system 主题，支持减少动态效果设置。
-- 主页资料下方可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列展示，不添加示例生产数据。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
-- 公共服务区域使用轻量 IntersectionObserver 进入动画，尊重 `prefers-reduced-motion`，不得拦截原生滚动。
+- 主页资料下方、主页内容末尾可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列自然排版，不添加示例生产数据或固定高度/占位留白。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
+- 公共服务区域使用轻量 IntersectionObserver 进入动画，标题先于服务条目、条目按顺序渐入；尊重 `prefers-reduced-motion`，不得拦截原生滚动。
 - 主页滚动使用浏览器原生平滑滚动、锚点定位和轻量引导；不得拦截 wheel 或模拟惯性，必须尊重 `prefers-reduced-motion`。
 
 ## 国际化规范

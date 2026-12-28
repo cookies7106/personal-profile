@@ -28,7 +28,7 @@ export function PublicNetworkServices({services}:{services:PublicNetworkService[
   <h2 className="public-services-title" id="public-services-title">{t('services.title')}</h2>
   <div className="public-services-list">{[...services].sort((a,b)=>a.order-b.order).map((service,index)=>{
    const content=<><span className="public-service-icon"><ServiceIcon key={service.icon??'default'} service={service}/></span><span className="public-service-copy"><strong>{service.name}</strong>{service.description&&<span className="public-service-description">{service.description}</span>}</span></>;
-   const style={'--reveal-delay':`${Math.min(index*120,480)}ms`} as CSSProperties;
+   const style={'--reveal-delay':`${500+index*120}ms`} as CSSProperties;
    return service.url?<a className="public-service-row" style={style} key={service.id} href={service.url} target="_blank" rel="noopener noreferrer">{content}</a>:<article className="public-service-row" style={style} key={service.id}>{content}</article>;
   })}</div>
  </section>;
