@@ -19,7 +19,7 @@
 - 使用 TypeScript，React 组件化开发。
 - 遵循 Material Design 3 的颜色角色、圆角、层级和可访问性交互原则。
 - 优先使用已有依赖，避免重复实现并保持代码易读。
-- 不添加博客、文章、动态、项目展示等主页功能。
+- 不添加博客、文章或动态。`/projects` 页面只承载当前已有的公共网络服务，不编造项目或服务数据。
 
 ## Cloudflare 规范
 
@@ -42,11 +42,11 @@
 ## UI 规范
 
 - 前后台统一采用 Material Design 3 视觉语言，优先适配手机。
-- 公开页顶部使用全宽 sticky 横向导航栏：Blog、Projects 仅为无跳转视觉入口；现有主题和语言控件在同一栏右侧复用原交互。管理员后台使用带实际菜单项图标和选中态的侧栏页面切换，切换时保留未保存表单。
+- 公开页顶部使用全宽 sticky 横向导航栏：Blog 保持无跳转视觉入口，Projects 导航到 `/projects`，在该路由显示选中态；现有主题和语言控件在同一栏右侧复用原交互。管理员后台 Projects 菜单管理公共网络服务；侧栏切换保留未保存表单。
 - 导航栏在桌面和移动端保持左右分布、单行且不溢出；所有按钮保持可访问的鼠标、触摸和键盘操作。
-- 主页只展示头像、姓名和启用的联系方式；个人简介仅在后台可编辑，不公开渲染。
+- 首页只展示头像、姓名和启用的联系方式及可选 About Website 页脚；公共网络服务只在 `/projects` 展示。个人简介仅在后台可编辑，不公开渲染。
 - 提供 light、dark、system 主题，支持减少动态效果设置。
-- 主页资料下方、主页内容末尾可选展示 Public Network Services；服务为空时整个区域必须隐藏，按管理员 order 单列自然排版，不添加示例生产数据或固定高度/占位留白。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
+- `/projects` 以管理员数据展示 Public Network Services；为空时显示简洁本地化空状态，不添加示例生产数据或固定高度/占位留白。服务按管理员 order 单列自然排版。服务图标使用圆角方形/squircle 框、`object-fit:contain`，不得裁成圆形；该样式不能影响圆形头像/Favicon。
 - 公共服务区域使用轻量 IntersectionObserver 进入动画，标题先于服务条目、条目按顺序渐入；尊重 `prefers-reduced-motion`，不得拦截原生滚动。
 - 主页滚动使用浏览器原生滚动和锚点定位；删除旧的 “Scroll to services” 首页引导按钮，但保留 `public-network-services` 区域 ID。不得拦截 wheel 或模拟惯性，必须尊重 `prefers-reduced-motion`。
 
@@ -79,14 +79,12 @@
 - SVG 必须使用 `clipPath` 圆形遮罩和 `xMidYMid slice` 居中 cover 裁切；响应 MIME 为 `image/svg+xml`，缓存策略为 `no-store`。
 - 上传、替换、删除头像后必须刷新 Favicon URL 版本参数；头像缺失、KV 数据无效或图标加载失败时回退项目默认 `public/favicon.svg`。
 
-## About Website 与访问统计规范
+## About Website 规范
 
-- About Website 位于公共网络服务区域之后、主页最底部；关闭 `settings.showAboutWebsite` 时必须隐藏完整页脚且不留下空容器。旧 KV 设置缺少此字段时按开启读取，不执行破坏性迁移。
+- About Website 保留在首页底部；关闭 `settings.showAboutWebsite` 时必须隐藏完整页脚且不留下空容器。旧 KV 设置缺少此字段时按开启读取，不执行破坏性迁移。
 - `settings.launchDate` 只接受 `YYYY-MM-DD` 或 `null`。不得编造启用日期；以 UTC 日期零点计算运行时间，每分钟更新一次。
-- 访问统计与网站设置分开存储在 `site-stats` KV key，数据形状为 `{ "visitCount": number }`。`GET /api/stats` 只读，禁止提供由客户端传入增量或总数的接口。
-- 仅在生产 apex 域名 `/` 成功返回 HTML 且请求符合浏览器文档导航特征时计数；跳过预览域名、API/静态资源/后台请求、已有会话标记及已知自动化或爬虫 User-Agent。会话标记使用 Secure、HttpOnly、SameSite=Lax Cookie。不得保存明文 IP 或浏览历史。
-- 主页服务失败不能阻止页面显示。访问计数通过 KV 读、加一、写回；KV 最终一致且不提供原子比较交换，并发首次访问可能覆盖更新并导致少计。不得宣称计数绝对精确，不为此擅自添加付费或新数据库。
-- 关闭/重新开启 About Website 或修改启用日期不得清除、覆盖或重置 `site-stats`。
+- 页脚只显示网站运行时间和版权信息。不得新增访问计数 API、前端计数请求、KV 读写或访问者跟踪。
+- 旧部署可能留有历史 `site-stats` KV 值；代码不再读取、写入或主动删除该值。关闭/重新开启 About Website 或修改启用日期只影响网站设置。
 
 ## GitHub Actions 规范
 

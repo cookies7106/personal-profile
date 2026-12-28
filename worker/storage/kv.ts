@@ -1,4 +1,4 @@
-import type { Contact, Profile, PublicNetworkService, Settings, SiteStats, StoredServiceIcon } from '../types';
+import type { Contact, Profile, PublicNetworkService, Settings, StoredServiceIcon } from '../types';
 export interface StoredAvatar{type:'image/png'|'image/jpeg'|'image/webp'|'image/gif';data:string}
 const defaults = {
  profile:{name:'Your Name',bio:''} satisfies Profile,
@@ -16,11 +16,6 @@ export async function getSettings(kv:KVNamespace):Promise<Settings>{
  return {...defaults.settings,...stored,showAboutWebsite:typeof stored.showAboutWebsite==='boolean'?stored.showAboutWebsite:true,launchDate:typeof stored.launchDate==='string'&&validLaunchDate(stored.launchDate)?stored.launchDate:null};
 }
 function validLaunchDate(value:string){const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);if(!match)return false;const date=new Date(`${value}T00:00:00.000Z`);return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value}
-export async function getSiteStats(kv:KVNamespace):Promise<SiteStats>{
- const value=await readJson<SiteStats>(kv,'site-stats',{visitCount:0});
- if(!Number.isSafeInteger(value?.visitCount)||value.visitCount<0)throw new Error('Stored site statistics are invalid');
- return value;
-}
 export const getPublicServices=(kv:KVNamespace)=>readJson<PublicNetworkService[]>(kv,'public-services',[]);
 export async function getServiceIcon(kv:KVNamespace,id:string):Promise<StoredServiceIcon|null>{
  const raw=await kv.get(`public-service-icon:${id}`);
