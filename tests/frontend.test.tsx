@@ -6,6 +6,7 @@ function installMatchMedia(){
  const implementation=vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList));
  Object.defineProperty(window,'matchMedia',{configurable:true,writable:true,value:implementation});
  vi.stubGlobal('matchMedia',implementation);
+ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
 }
 
 describe('frontend',()=>{
@@ -14,7 +15,7 @@ describe('frontend',()=>{
   document.body.innerHTML='<div id="root"></div>';
   installMatchMedia();
   vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const path=String(input);const data=path.endsWith('/api/profile')?{name:'Mina'}:path.endsWith('/api/contacts')?[{id:'mail',name:'Email',icon:'email',url:'mailto:hello@example.com',order:0,enabled:true}]:path.endsWith('/api/services')?[]:{title:'Mina 的主页',description:'保持联系',displayName:'Mina',defaultTheme:'system'};return new Response(JSON.stringify({ok:true,data}),{status:200,headers:{'Content-Type':'application/json'}})}));
-  await import('../src/main');await new Promise(resolve=>setTimeout(resolve,30));
+  await act(async()=>{await import('../src/main');await new Promise(resolve=>setTimeout(resolve,30))});
   expect(document.querySelector('h1')?.textContent).toBe('Mina');expect(document.querySelector('.site-navbar')?.textContent).toContain('Blog');expect(document.querySelector('.site-navbar')?.textContent).toContain('Projects');expect(document.querySelector('.public-services')).toBeNull();
   await act(async()=>{document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click()});
   const simplified=[...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'));
@@ -26,7 +27,7 @@ describe('frontend',()=>{
   history.pushState({},'','/admin');document.body.innerHTML='<div id="root"></div>';
   installMatchMedia();
   vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:false,error:'请先登录'}),{status:401,headers:{'Content-Type':'application/json'}})));
-  await import('../src/main');await new Promise(resolve=>setTimeout(resolve,10));
+  await act(async()=>{await import('../src/main');await new Promise(resolve=>setTimeout(resolve,10))});
   expect(document.body.textContent).toContain('Administrator password');expect(document.querySelector('input[type=password]')).not.toBeNull();
   await act(async()=>{document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click()});
   const simplified=[...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'));

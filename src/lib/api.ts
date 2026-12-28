@@ -26,7 +26,7 @@ export async function uploadServiceIcon(id:string,file:File):Promise<PublicNetwo
  try{response=await fetch(`/api/admin/services/${encodeURIComponent(id)}/icon`,{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf,'Content-Type':file.type},body:file})}
  catch{throw new Error(t('errors.network'))}
  const result=await response.json().catch(()=>null) as ApiResponse<PublicNetworkService>|null;
- if(!response.ok||!result||result.ok!==true)throw new Error(result&&typeof result.error==='string'?localizeApiError(result.error):t('services.iconUploadError'));
+ if(!response.ok||!result||result.ok!==true)throw new Error(result&&typeof result.error==='string'?localizeApiError(result.error):t('errors.serviceIconUploadError'));
  return result.data as PublicNetworkService;
 }
 export const setCsrf=(v:string)=>{csrf=v};
