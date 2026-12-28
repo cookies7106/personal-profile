@@ -1,4 +1,7 @@
 {
+  "navigation.label": "页面导航",
+  "navigation.blog": "博客",
+  "navigation.projects": "项目",
   "app.title": "个人主页",
   "toolbar.label": "页面功能",
   "theme.label": "主题",

@@ -9,7 +9,7 @@ export function Home(){
  const [profile,setProfile]=useState<Profile|null>(null),[contacts,setContacts]=useState<Contact[]>([]),[settings,setSettings]=useState<Settings|null>(null),[failed,setFailed]=useState(false);
  useEffect(()=>{let active=true;Promise.all([api<Profile>('/api/profile'),api<Contact[]>('/api/contacts'),api<Settings>('/api/settings')]).then(([p,c,s])=>{if(!active)return;setProfile(p);setContacts(c);setSettings(s)}).catch(()=>{if(active)setFailed(true)});return()=>{active=false}},[]);
  useEffect(()=>{document.title=settings?.title||t('app.title')},[settings?.title,locale,t]);
- return <main className="home"><UtilityBar defaultTheme={settings?.defaultTheme}/><section className="profile-card">
+ return <main className="home"><UtilityBar navigation defaultTheme={settings?.defaultTheme}/><section className="profile-card">
   <div className="avatar-wrap">
    {profile&&<img className="avatar" src="/api/avatar" alt={t('home.avatarAlt',{name:profile.name})} onError={event=>{event.currentTarget.style.display='none';event.currentTarget.nextElementSibling?.classList.remove('hidden')}}/>}
    <div className={`avatar-fallback${profile?'':' loading-avatar'}${profile?' hidden':''}`} role="img" aria-label={t('home.defaultAvatar')}>{(profile?.name??'P').slice(0,1)}</div>

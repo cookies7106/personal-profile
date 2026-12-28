@@ -1,4 +1,7 @@
 {
+  "navigation.label": "Page navigation",
+  "navigation.blog": "Blog",
+  "navigation.projects": "Projects",
   "app.title": "Personal profile",
   "toolbar.label": "Page controls",
   "theme.label": "Theme",

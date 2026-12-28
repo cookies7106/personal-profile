@@ -1,4 +1,7 @@
 {
+  "navigation.label": "頁面導覽",
+  "navigation.blog": "部落格",
+  "navigation.projects": "專案",
   "app.title": "個人首頁",
   "toolbar.label": "頁面功能",
   "theme.label": "主題",

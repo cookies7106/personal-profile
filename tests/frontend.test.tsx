@@ -14,7 +14,12 @@ describe('frontend',()=>{
   installMatchMedia();
   vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const path=String(input);const data=path.endsWith('/api/profile')?{name:'Mina'}:path.endsWith('/api/contacts')?[{id:'mail',name:'Email',icon:'email',url:'mailto:hello@example.com',order:0,enabled:true}]:{title:'Mina 的主页',description:'保持联系',displayName:'Mina',defaultTheme:'system'};return new Response(JSON.stringify({ok:true,data}),{status:200,headers:{'Content-Type':'application/json'}})}));
   await import('../src/main');await new Promise(resolve=>setTimeout(resolve,30));
-  expect(document.querySelector('h1')?.textContent).toBe('Mina');expect(document.querySelector('.contact')?.textContent).toBe('Email');expect(document.querySelector('.avatar')?.getAttribute('src')).toBe('/api/avatar');const avatar=document.querySelector('.avatar');avatar?.dispatchEvent(new Event('error'));expect(document.querySelector('.avatar-fallback')?.classList.contains('hidden')).toBe(false);
+  expect(document.querySelector('h1')?.textContent).toBe('Mina');expect(document.querySelector('.site-navbar')?.textContent).toContain('Blog');expect(document.querySelector('.site-navbar')?.textContent).toContain('Projects');
+  await act(async()=>{document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click()});
+  const simplified=[...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'));
+  expect(simplified).toBeDefined();await act(async()=>{simplified?.click()});
+  expect(document.querySelector('.site-navbar')?.textContent).toContain('博客');expect(document.querySelector('.site-navbar')?.textContent).toContain('项目');
+  expect(document.querySelector('.contact')?.textContent).toBe('Email');expect(document.querySelector('.avatar')?.getAttribute('src')).toBe('/api/avatar');const avatar=document.querySelector('.avatar');avatar?.dispatchEvent(new Event('error'));expect(document.querySelector('.avatar-fallback')?.classList.contains('hidden')).toBe(false);
  });
  it('shows the admin login form when no valid session exists',async()=>{
   history.pushState({},'','/admin');document.body.innerHTML='<div id="root"></div>';

@@ -5,7 +5,7 @@ import type {Settings} from '../lib/api';
 
 type ThemeMode=Settings['defaultTheme'];
 const localeOptions:Locale[]=['en','zh-CN','zh-TW'];
-export function UtilityBar({defaultTheme='system'}:{defaultTheme?:ThemeMode}){
+export function UtilityBar({defaultTheme='system',navigation=false}:{defaultTheme?:ThemeMode;navigation?:boolean}){
  const {locale,t,setLocale}=useTranslation();
  const [mode,setMode]=useState<ThemeMode>(()=>{try{return (localStorage.getItem('theme') as ThemeMode)||defaultTheme}catch{return defaultTheme}});
  useEffect(()=>{try{if(!localStorage.getItem('theme'))setMode(defaultTheme)}catch{}},[defaultTheme]);
@@ -27,11 +27,19 @@ export function UtilityBar({defaultTheme='system'}:{defaultTheme?:ThemeMode}){
   const keys=['ArrowDown','ArrowUp','Home','End'];if(!keys.includes(event.key))return;const options=[...menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')??[]];if(!options.length)return;event.preventDefault();const current=options.indexOf(document.activeElement as HTMLButtonElement);const next=event.key==='Home'?0:event.key==='End'?options.length-1:event.key==='ArrowDown'?(current+1)%options.length:(current<=0?options.length-1:current-1);options[next]?.focus();
  }
  const themeIcon=mode==='light'?<Sun aria-hidden="true"/>:mode==='dark'?<Moon aria-hidden="true"/>:<Monitor aria-hidden="true"/>;
- return <div className="utility-bar" role="group" aria-label={t('toolbar.label')}>
+ const controls=<div className={navigation?'site-navbar-controls':'utility-bar'} role="group" aria-label={t('toolbar.label')}>
   <button className="icon-button" type="button" aria-label={`${t('theme.label')}: ${t(`theme.${mode}` as 'theme.system'|'theme.light'|'theme.dark')}`} title={`${t('theme.label')}: ${t(`theme.${mode}` as 'theme.system'|'theme.light'|'theme.dark')}`} onClick={cycleTheme}>{themeIcon}</button>
   <div className="language-control">
    <button ref={trigger} className="icon-button" type="button" aria-label={t('language.choose')} aria-haspopup="menu" aria-expanded={menuOpen} title={t('language.label')} onClick={()=>setMenuOpen(value=>!value)}><Globe2 aria-hidden="true"/></button>
    {menuOpen&&<div className="language-menu" role="menu" aria-label={t('language.choose')} ref={menu} onKeyDown={menuKeyDown}>{localeOptions.map(option=><button key={option} type="button" role="menuitemradio" aria-checked={locale===option} tabIndex={locale===option?0:-1} className={`language-option${locale===option?' selected':''}`} onClick={()=>{setLocale(option);setMenuOpen(false);trigger.current?.focus()}}>{t(`language.${option}` as 'language.en'|'language.zh-CN'|'language.zh-TW')}<span className="language-check" aria-hidden="true">{locale===option?'✓':''}</span></button>)}</div>}
   </div>
  </div>;
+ if(!navigation)return controls;
+ return <header className="site-navbar" aria-label={t('toolbar.label')}>
+  <nav className="site-nav-links" aria-label={t('navigation.label')}>
+   <button type="button" className="site-nav-button">{t('navigation.blog')}</button>
+   <button type="button" className="site-nav-button">{t('navigation.projects')}</button>
+  </nav>
+  {controls}
+ </header>;
 }

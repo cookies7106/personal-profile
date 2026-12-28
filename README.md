@@ -4,7 +4,7 @@
 
 ## 功能
 
-- Material Design 3 响应式主页，右上角主题与语言菜单；Light、Dark、System 主题和三语言偏好按浏览器分别记忆。
+- Material Design 3 响应式主页，顶部横向栏左侧提供 Blog / Projects 视觉入口，右侧保留主题与语言菜单；Light、Dark、System 主题和三语言偏好按浏览器分别记忆。
 - 英语、简体中文、繁体中文覆盖公开页、后台、加载/错误状态和表单；管理员填写的资料保持原样。
 - 密码登录管理后台，服务端 HttpOnly Session、CSRF Token、登录失败限流、退出登录。
 - 资料编辑、KV 头像上传/替换/删除（PNG、JPEG、WebP、GIF，最大 2 MiB）；标签栏 Favicon 即时跟随头像，以 SVG `clipPath` 居中裁成透明圆形，删除后回到项目默认图标。
@@ -141,5 +141,7 @@ Session 标识仅以 SHA-256 摘要形式作为 KV key，浏览器 Cookie 使用
 ## 语言与联系方式图标
 
 默认界面语言为 English。右上角语言菜单可切换 English、简体中文或繁體中文；偏好保存在本机浏览器，不写入 Cloudflare KV。所有系统界面文本来自 `src/i18n/`。个人资料、联系方式名称和 URL 是管理员提供的内容，不做自动翻译。
+
+公开主页最顶部是全宽导航栏，Blog 和 Projects 目前只显示为不跳转的按钮入口；主题切换和语言菜单复用现有控件并排列在右侧。导航按钮标签随当前语言切换：Blog / Projects、博客 / 项目、部落格 / 專案。暂未创建对应页面或路由。
 
 联系方式编辑区可搜索并按社交、通讯/联邦、开发平台和其他分类选择图标。平台品牌图标从 Simple Icons 按需导入，其他图标使用 Lucide；Matrix ID（例如 `@name:example.org`）可通过显式按钮转换为 `https://matrix.to/#/@name:example.org`，普通 URL 不会被自动改写。品牌图标由 Simple Icons 项目提供，使用时请遵循其品牌与商标规范。
