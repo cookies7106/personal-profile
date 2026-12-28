@@ -1,5 +1,6 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {act} from 'react';
+import {createRoot} from 'react-dom/client';
 
 function installMatchMedia(){
  const implementation=vi.fn(()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -12,9 +13,9 @@ describe('frontend',()=>{
  it('renders the profile, default avatar fallback and enabled contacts',async()=>{
   document.body.innerHTML='<div id="root"></div>';
   installMatchMedia();
-  vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const path=String(input);const data=path.endsWith('/api/profile')?{name:'Mina'}:path.endsWith('/api/contacts')?[{id:'mail',name:'Email',icon:'email',url:'mailto:hello@example.com',order:0,enabled:true}]:{title:'Mina 的主页',description:'保持联系',displayName:'Mina',defaultTheme:'system'};return new Response(JSON.stringify({ok:true,data}),{status:200,headers:{'Content-Type':'application/json'}})}));
+  vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const path=String(input);const data=path.endsWith('/api/profile')?{name:'Mina'}:path.endsWith('/api/contacts')?[{id:'mail',name:'Email',icon:'email',url:'mailto:hello@example.com',order:0,enabled:true}]:path.endsWith('/api/services')?[]:{title:'Mina 的主页',description:'保持联系',displayName:'Mina',defaultTheme:'system'};return new Response(JSON.stringify({ok:true,data}),{status:200,headers:{'Content-Type':'application/json'}})}));
   await import('../src/main');await new Promise(resolve=>setTimeout(resolve,30));
-  expect(document.querySelector('h1')?.textContent).toBe('Mina');expect(document.querySelector('.site-navbar')?.textContent).toContain('Blog');expect(document.querySelector('.site-navbar')?.textContent).toContain('Projects');
+  expect(document.querySelector('h1')?.textContent).toBe('Mina');expect(document.querySelector('.site-navbar')?.textContent).toContain('Blog');expect(document.querySelector('.site-navbar')?.textContent).toContain('Projects');expect(document.querySelector('.public-services')).toBeNull();
   await act(async()=>{document.querySelector<HTMLButtonElement>('[aria-label="Choose language"]')?.click()});
   const simplified=[...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(button=>button.textContent?.includes('简体中文'));
   expect(simplified).toBeDefined();await act(async()=>{simplified?.click()});
@@ -32,5 +33,10 @@ describe('frontend',()=>{
   expect(simplified).toBeDefined();
   await act(async()=>{simplified?.click()});
   expect(document.body.textContent).toContain('管理员密码');expect(localStorage.getItem('locale')).toBe('zh-CN');history.pushState({},'','/');
+ });
+ it('renders network services as a vertical list and makes only configured URLs clickable',async()=>{
+  document.body.innerHTML='<div id="root"></div>';const {PublicNetworkServices}=await import('../src/components/PublicNetworkServices');const {setLocale}=await import('../src/i18n');setLocale('en');
+  const root=createRoot(document.querySelector('#root')!);await act(async()=>root.render(<PublicNetworkServices services={[{id:'one',name:'Service One',description:'A description',icon:null,url:'https://service.example',order:1},{id:'two',name:'Service Two',description:'',icon:null,url:null,order:0}]}/>));
+  const rows=[...document.querySelectorAll('.public-service-row')];expect(rows).toHaveLength(2);expect(rows[0].textContent).toContain('Service Two');expect(rows[0].tagName).toBe('ARTICLE');expect(rows[1].tagName).toBe('A');expect(rows[1].getAttribute('rel')).toBe('noopener noreferrer');expect(rows[1].getAttribute('target')).toBe('_blank');expect(document.querySelectorAll('.public-service-icon svg')).toHaveLength(2);await act(async()=>root.unmount());
  });
 });
