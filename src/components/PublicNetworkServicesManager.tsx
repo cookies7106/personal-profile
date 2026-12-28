@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {ArrowDown,ArrowUp,ImagePlus,Plus,Save,Server,Trash2} from 'lucide-react';
 import {api,uploadServiceIcon,type PublicNetworkService} from '../lib/api';
 import {useTranslation} from '../i18n';
@@ -9,13 +9,9 @@ function ServicePreviewIcon({service}:{service:PublicNetworkService}){
  return <img src={service.icon} alt="" onError={()=>setFailed(true)}/>;
 }
 
-function ServiceIconUpload({disabled,hasIcon,onFile,onUnavailable}:{disabled:boolean;hasIcon:boolean;onFile:(file:File)=>Promise<void>;onUnavailable:()=>void}){
- const input=useRef<HTMLInputElement>(null);
+function ServiceIconUpload({hasIcon,onFile}:{hasIcon:boolean;onFile:(file:File)=>Promise<void>}){
  const {t}=useTranslation();
- return <>
-  <button type="button" className="upload service-icon-upload" aria-disabled={disabled} onClick={()=>{if(disabled){onUnavailable();return}input.current?.click()}}><ImagePlus size={17}/>{hasIcon?t('services.replaceIcon'):t('services.uploadIcon')}</button>
-  <input ref={input} className="service-icon-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={disabled} onChange={event=>{const element=event.currentTarget,file=element.files?.[0];if(file)void onFile(file).finally(()=>{element.value=''})}}/>
- </>;
+ return <label className="upload service-icon-upload"><ImagePlus size={17}/>{hasIcon?t('services.replaceIcon'):t('services.uploadIcon')}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={async event=>{const input=event.currentTarget,file=input.files?.[0];if(!file)return;await onFile(file);input.value=''}}/></label>;
 }
 
 export function PublicNetworkServicesManager(){
@@ -41,7 +37,7 @@ export function PublicNetworkServicesManager(){
   {loading?<p className="muted">{t('home.loading')}</p>:!services.length?<p className="muted">{t('services.emptyAdmin')}</p>:services.map((service,index)=><article className="service-editor" key={service.id}>
    <div className="service-editor-preview"><span className="service-icon-frame"><ServicePreviewIcon key={service.icon??'default'} service={service}/></span><div className="service-preview-copy"><strong>{service.name||t('services.name')}</strong><span>{service.description||t('services.description')}</span></div></div>
    <div className="service-editor-fields"><label>{t('services.name')}<input value={service.name} maxLength={100} onChange={event=>patch(service.id,{name:event.target.value})}/></label><label>{t('services.description')}<textarea value={service.description} maxLength={500} onChange={event=>patch(service.id,{description:event.target.value})}/></label><label>{t('services.url')}<input type="url" value={service.url??''} placeholder="https://" onChange={event=>patch(service.id,{url:event.target.value||null})}/></label></div>
-   <div className="service-editor-actions"><ServiceIconUpload disabled={!savedIds.has(service.id)} hasIcon={Boolean(service.icon)} onFile={file=>changeIcon(service.id,file)} onUnavailable={()=>setMessage(t('services.saveFirst'))}/><small className="field-hint">{savedIds.has(service.id)?t('services.iconHint'):t('services.saveFirst')}</small>{service.icon&&<button type="button" className="text-button" onClick={()=>void removeIcon(service)}>{t('services.removeIcon')}</button>}<button type="button" className="tiny" aria-label={t('services.moveUp')} title={t('services.moveUp')} disabled={!index} onClick={()=>move(index,-1)}><ArrowUp size={17}/></button><button type="button" className="tiny" aria-label={t('services.moveDown')} title={t('services.moveDown')} disabled={index===services.length-1} onClick={()=>move(index,1)}><ArrowDown size={17}/></button><button type="button" className="tiny danger" aria-label={t('services.delete')} title={t('services.delete')} onClick={()=>remove(service)}><Trash2 size={17}/></button></div>
+   <div className="service-editor-actions"><ServiceIconUpload hasIcon={Boolean(service.icon)} onFile={file=>changeIcon(service.id,file)}/><small className="field-hint">{savedIds.has(service.id)?t('services.iconHint'):t('services.saveFirst')}</small>{service.icon&&<button type="button" className="text-button" onClick={()=>void removeIcon(service)}>{t('services.removeIcon')}</button>}<button type="button" className="tiny" aria-label={t('services.moveUp')} title={t('services.moveUp')} disabled={!index} onClick={()=>move(index,-1)}><ArrowUp size={17}/></button><button type="button" className="tiny" aria-label={t('services.moveDown')} title={t('services.moveDown')} disabled={index===services.length-1} onClick={()=>move(index,1)}><ArrowDown size={17}/></button><button type="button" className="tiny danger" aria-label={t('services.delete')} title={t('services.delete')} onClick={()=>remove(service)}><Trash2 size={17}/></button></div>
   </article>)}
   <div className="service-manager-footer"><button type="button" className="primary" disabled={loading||saving} onClick={()=>void saveServices()}><Save size={16}/>{saving?t('status.saved'):t('services.save')}</button>{message&&<p role="status" aria-live="polite" className="status">{message}</p>}</div>
  </section>;

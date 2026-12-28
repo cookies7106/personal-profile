@@ -41,10 +41,10 @@ describe('frontend',()=>{
   const root=createRoot(document.querySelector('#root')!);await act(async()=>root.render(<PublicNetworkServices services={[{id:'one',name:'Service One',description:'A description',icon:null,url:'https://service.example',order:1},{id:'two',name:'Service Two',description:'',icon:null,url:null,order:0}]}/>));
   const rows=[...document.querySelectorAll('.public-service-row')];expect(rows).toHaveLength(2);expect(rows[0].textContent).toContain('Service Two');expect(rows[0].tagName).toBe('ARTICLE');expect(rows[1].tagName).toBe('A');expect(rows[1].getAttribute('rel')).toBe('noopener noreferrer');expect(rows[1].getAttribute('target')).toBe('_blank');expect(document.querySelectorAll('.public-service-icon svg')).toHaveLength(2);await act(async()=>root.unmount());
  });
- it('opens the service icon file picker from an explicit upload button',async()=>{
+ it('opens the service icon file picker through the same label input used for avatar uploads',async()=>{
   document.body.innerHTML='<div id="root"></div>';vi.stubGlobal('fetch',vi.fn(async()=>new Response(JSON.stringify({ok:true,data:[{id:'matrix',name:'Matrix',description:'Chat',icon:null,url:'https://matrix.org',order:0}]}),{status:200,headers:{'Content-Type':'application/json'}})));
-  const pickerClick=vi.spyOn(HTMLInputElement.prototype,'click').mockImplementation(()=>{}),root=createRoot(document.querySelector('#root')!);
+  const root=createRoot(document.querySelector('#root')!);
   await act(async()=>{root.render(<PublicNetworkServicesManager/>);await new Promise(resolve=>setTimeout(resolve,0))});
-  const button=document.querySelector<HTMLButtonElement>('.service-icon-upload');expect(button).not.toBeNull();await act(async()=>button?.click());expect(pickerClick).toHaveBeenCalledOnce();await act(async()=>root.unmount());
+  const label=document.querySelector<HTMLLabelElement>('.service-icon-upload'),input=label?.querySelector<HTMLInputElement>('input[type=file]');expect(label).not.toBeNull();expect(input?.disabled).toBe(false);expect(input?.accept).toContain('image/png');await act(async()=>root.unmount());
  });
 });
