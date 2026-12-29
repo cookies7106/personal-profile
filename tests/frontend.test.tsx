@@ -3,6 +3,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PublicNetworkServicesManager} from '../src/components/PublicNetworkServicesManager';
 import {Admin} from '../src/pages/Admin';
+import {NotFound} from '../src/pages/NotFound';
 import {calculateUptime} from '../src/components/AboutWebsite';
 
 function installMatchMedia(){
@@ -43,6 +44,9 @@ describe('frontend',()=>{
   expect(simplified).toBeDefined();
   await act(async()=>{simplified?.click()});
   expect(document.body.textContent).toContain('管理员密码');expect(localStorage.getItem('locale')).toBe('zh-CN');history.pushState({},'','/');
+ });
+ it('sends both Blog and Projects navigation links to routes handled by the 404 fallback',async()=>{
+  document.body.innerHTML='<div id="root"></div>';installMatchMedia();const root=createRoot(document.querySelector('#root')!);await act(async()=>root.render(<NotFound/>));expect(document.querySelector('.not-found-card h1')).not.toBeNull();expect(document.querySelector('.site-navbar a[href="/blog"]')).not.toBeNull();expect(document.querySelector('.site-navbar a[href="/projects"]')).not.toBeNull();await act(async()=>root.unmount());
  });
  it('renders network services as a vertical list and makes only configured URLs clickable',async()=>{
   document.body.innerHTML='<div id="root"></div>';const {PublicNetworkServices}=await import('../src/components/PublicNetworkServices');const {setLocale}=await import('../src/i18n');setLocale('en');
