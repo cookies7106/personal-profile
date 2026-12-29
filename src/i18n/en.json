@@ -1,8 +1,7 @@
 {
   "services.saveFirst": "Save the service before uploading its icon.",
   "services.title": "Public Network Services",
-  "services.loading": "Loading services…",
-  "services.adminHint": "Manage public services displayed on the Projects page.",
+  "services.adminHint": "Manage public services displayed below your profile.",
   "services.add": "Add service",
   "services.name": "Service name",
   "services.description": "Description",
@@ -31,7 +30,6 @@
   "navigation.label": "Page navigation",
   "navigation.blog": "Blog",
   "navigation.projects": "Projects",
-  "services.emptyPublic": "No public network services have been added yet.",
   "app.title": "Personal profile",
   "toolbar.label": "Page controls",
   "theme.label": "Theme",
@@ -162,6 +160,7 @@
   "actions.removeAvatarConfirm": "Remove the current profile photo?",
   "about.title": "About Website",
   "about.uptime": "Website uptime",
+  "about.visitCount": "Visit count",
   "about.show": "Show About Website",
   "about.launchDate": "Website launch date",
   "about.launchDateHint": "Leave blank until you know the official launch date. Uptime uses UTC.",
@@ -169,5 +168,6 @@
   "about.notLaunched": "Launch date is in the future",
   "about.days": "days",
   "about.hours": "hours",
-  "about.minutes": "minutes"
+  "about.minutes": "minutes",
+  "about.unavailable": "Unavailable"
 }

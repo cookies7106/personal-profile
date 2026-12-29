@@ -38,7 +38,7 @@ export function UtilityBar({defaultTheme='system',navigation=false}:{defaultThem
  return <header className="site-navbar" aria-label={t('toolbar.label')}>
   <nav className="site-nav-links" aria-label={t('navigation.label')}>
    <button type="button" className="site-nav-button">{t('navigation.blog')}</button>
-   <a href="/projects" className="site-nav-button" aria-current={window.location.pathname.replace(/\/$/,'')==='/projects'?'page':undefined}>{t('navigation.projects')}</a>
+   <button type="button" className="site-nav-button">{t('navigation.projects')}</button>
   </nav>
   {controls}
  </header>;

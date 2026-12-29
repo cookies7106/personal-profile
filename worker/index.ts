@@ -1,5 +1,5 @@
-import type { Contact, Env, Profile, PublicNetworkService, Settings, StoredServiceIcon } from './types';
-import { getAvatar,getContacts,getProfile,getPublicServices,getServiceIcon,getSettings,writeJson } from './storage/kv';
+import type { Contact, Env, Profile, PublicNetworkService, Settings, SiteStats, StoredServiceIcon } from './types';
+import { getAvatar,getContacts,getProfile,getPublicServices,getServiceIcon,getSettings,getSiteStats,writeJson } from './storage/kv';
 import { createSession,destroySession,getSession,cookie,randomToken } from './auth/session';
 const json=(data:unknown,status=200,headers:HeadersInit={})=>Response.json({ok:status<400,data:status<400?data:undefined,error:status>=400?data:undefined},{status,headers});
 const fail=(message:string,status=400)=>json(message,status);
@@ -34,11 +34,15 @@ function sanitizeServiceSvg(bytes:Uint8Array):string|null{
 }
 function validServiceUrl(value:string){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password}catch{return false}}
 function validLaunchDate(value:unknown):value is string{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(`${value}T00:00:00.000Z`);return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value}
+function hasVisitCookie(request:Request){return (request.headers.get('Cookie')??'').split(';').some(part=>part.trim()==='pp_visit=1')}
+function eligibleHomepageNavigation(request:Request,url:URL){const agent=(request.headers.get('User-Agent')??'').toLowerCase();const automated=/headlesschrome|playwright|puppeteer|selenium|webdriver|cypress|bot|crawler|spider|uptime|health.?check/.test(agent);return !automated&&request.method==='GET'&&url.protocol==='https:'&&url.pathname==='/'&&url.hostname==='nekocookies.com'&&(request.headers.get('Accept')??'').includes('text/html')&&request.headers.get('Sec-Fetch-Mode')==='navigate'&&request.headers.get('Sec-Fetch-Dest')==='document'&&!hasVisitCookie(request)}
+async function countHomepageVisit(kv:KVNamespace){const stats=await getSiteStats(kv);const next:SiteStats={visitCount:stats.visitCount+1};await writeJson(kv,'site-stats',next)}
 function isImage(bytes:Uint8Array,type:string){const hex=(n:number)=>bytes[n]?.toString(16).padStart(2,'0');if(type==='image/png')return [0,1,2,3,4,5,6,7].map(hex).join('')==='89504e470d0a1a0a';if(type==='image/jpeg')return hex(0)==='ff'&&hex(1)==='d8'&&hex(2)==='ff';if(type==='image/gif')return String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/);if(type==='image/webp')return String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP';return false}
 async function handle(req:Request,env:Env){const u=new URL(req.url),p=u.pathname,m=req.method;const cors=new Headers({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
  if(p==='/api/profile'&&m==='GET'){const profile=await getProfile(env.PROFILE_KV);return json({name:profile.name},200,cors)}
  if(p==='/api/contacts'&&m==='GET')return json((await getContacts(env.PROFILE_KV)).filter(x=>x.enabled).sort((a,b)=>a.order-b.order),200,cors);
  if(p==='/api/settings'&&m==='GET')return json(await getSettings(env.PROFILE_KV),200,cors);
+ if(p==='/api/stats'&&m==='GET')return json(await getSiteStats(env.PROFILE_KV),200,{...Object.fromEntries(cors),'Cache-Control':'public, max-age=60'});
  if(p==='/api/services'&&m==='GET')return json((await getPublicServices(env.PROFILE_KV)).sort((a,b)=>a.order-b.order),200,cors);
  const serviceIconMatch=p.match(/^\/api\/(?:admin\/)?services\/([A-Za-z0-9_-]{1,64})\/icon$/);
  if(serviceIconMatch&&p.startsWith('/api/services/')&&m==='GET'){
@@ -58,8 +62,11 @@ async function handle(req:Request,env:Env){const u=new URL(req.url),p=u.pathname
  const session=await getSession(req,env);
  if(p==='/api/admin/logout'&&m==='POST'){if(session)await destroySession(session.id,env);return json(null,200,{...Object.fromEntries(cors),'Set-Cookie':cookie('pp_session','',u.protocol==='https:',0)})}
  if(!p.startsWith('/api/admin/')){
-  if(p.startsWith('/api/'))return fail('未找到接口',404);
-  return env.ASSETS.fetch(req);
+  const response=await env.ASSETS.fetch(req);
+  if(eligibleHomepageNavigation(req,u)&&response.ok){
+   try{await countHomepageVisit(env.PROFILE_KV);const headers=new Headers(response.headers);headers.append('Set-Cookie','pp_visit=1; Path=/; HttpOnly; Secure; SameSite=Lax');return new Response(response.body,{status:response.status,statusText:response.statusText,headers})}catch{/* Stats must never prevent the public page from loading. */}
+  }
+  return response;
  }
  if(!session)return fail('请先登录',401);
  if(p==='/api/admin/session'&&m==='GET')return json({csrf:session.data.csrf},200,cors);
